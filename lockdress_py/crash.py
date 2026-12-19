@@ -198,7 +198,7 @@ def _createdb(cfg: D.Config, d: Path) -> dict[str, Any]:
         D.drop(cfg, target)
     with D.connect(cfg, "postgres") as c:
         orphans_left = [r[0] for r in c.execute(ORPHAN_DIRS_SQL).fetchall()]
-    same = got["schema_md5"] == want["schema_md5"] and got["data_md5"] == want["data_md5"]
+    same = got["schema_sha"] == want["schema_sha"] and got["data_sha"] == want["data_sha"]
     notes = [f"{a['kill']} kill: hit mid copy={a['hit_mid_copy']}, db after kill={a['db_after_kill']}, "
              f"orphan base dirs={a['orphan_base_dirs'] or 'none'}" for a in attempts]
     notes += [n for a in attempts for n in a["notes"]]

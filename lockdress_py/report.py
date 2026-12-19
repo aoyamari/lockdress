@@ -76,12 +76,12 @@ def verdict(report: dict[str, Any]) -> tuple[str, list[str]]:
         if ld.get("blocked_ms", 0) > BLOCKED_MS_BUDGET:
             reasons.append(f"{tag}: {ld['blocked_ms']} blocked ms, {ld.get('blocked_queries', 0)} queries blocked, "
                            f"max wait {ld.get('max_wait_ms', 0)} ms (budget {BLOCKED_MS_BUDGET})")
-    want = report.get("correct", {}).get("schema_md5")
+    want = report.get("correct", {}).get("schema_sha")
     for c in report.get("crashes", []):
         rec = c.get("recovery", {})
         if not rec.get("converged"):
             reasons.append(f"crash {c['mode']}: recovery did not converge ({rec.get('note') or 'see log'})")
-        got = (rec.get("fingerprint") or {}).get("schema_md5")
+        got = (rec.get("fingerprint") or {}).get("schema_sha")
         if want and got and got != want:
             reasons.append(f"crash {c['mode']}: schema fingerprint {got[:8]} != clean {want[:8]}")
     return ("FAIL" if reasons else "PASS"), reasons
@@ -110,16 +110,16 @@ def render_markdown(report: dict[str, Any]) -> str:
     if report.get("correct"):
         c = report["correct"]
         out += ["## `correct` clone (no traffic)", "",
-                f"schema `{c['schema_md5'][:12]}` · data `{(c.get('data_md5') or '-')[:12]}` · version `{c.get('alembic_version') or '-'}`", ""]
+                f"schema `{c['schema_sha'][:12]}` · data `{(c.get('data_sha') or '-')[:12]}` · version `{c.get('alembic_version') or '-'}`", ""]
     crashes = report.get("crashes", [])
     if crashes:
         out += ["## Crash rehearsals", "",
                 "| mode | phase at crash | orphan CIC backend | invalid after crash | naive retry (IF NOT EXISTS) | recovery | fingerprint = clean |",
                 "|---|---|---|---|---|---|---|"]
-        want = (report.get("correct") or {}).get("schema_md5")
+        want = (report.get("correct") or {}).get("schema_sha")
         for x in crashes:
             rec = x.get("recovery", {})
-            got = (rec.get("fingerprint") or {}).get("schema_md5")
+            got = (rec.get("fingerprint") or {}).get("schema_sha")
             match = "-" if not (want and got) else ("yes" if got == want else "**no**")
             nv = x.get("naive_retry")
             naive = "-" if not nv else f"rc={nv['rc']}, invalid left: {', '.join(nv['invalid_after']) or 'none'}"

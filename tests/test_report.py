@@ -40,7 +40,7 @@ def _run(profile="oltp", rc=0, blocked=0, invalid=()):
 
 def _report(**kw):
     base = {"alembic_dir": "m", "template": "tpl", "started_at": "now", "preflight": {"invalid_indexes": []},
-            "runs": [_run()], "correct": {"schema_md5": "aaaa", "data_md5": "dddd", "alembic_version": "0001"}, "crashes": []}
+            "runs": [_run()], "correct": {"schema_sha": "aaaa", "data_sha": "dddd", "alembic_version": "0001"}, "crashes": []}
     base.update(kw)
     return base
 
@@ -55,7 +55,7 @@ def test_run_ok():
 def test_verdict_pass_and_fail():
     assert rpt.verdict(_report()) == ("PASS", [])
     r = _report(preflight={"invalid_indexes": ["ix_bad"]}, runs=[_run(rc=1, blocked=6400, invalid=["ix_x"])])
-    r["crashes"] = [{"mode": "client", "recovery": {"converged": False, "note": "rc=1", "fingerprint": {"schema_md5": "bbbb"}}}]
+    r["crashes"] = [{"mode": "client", "recovery": {"converged": False, "note": "rc=1", "fingerprint": {"schema_sha": "bbbb"}}}]
     v, reasons = rpt.verdict(r)
     joined = "\n".join(reasons)
     assert v == "FAIL"
@@ -67,7 +67,7 @@ def test_markdown():
     r = _report()
     r["crashes"] = [{"mode": "client-check", "phase_at_crash": "waiting", "orphan_backend": None, "invalid_after_crash": ["ix"],
                      "naive_retry": {"rc": 0, "invalid_after": ["ix"]}, "notes": ["gone"],
-                     "recovery": {"converged": True, "fingerprint": {"schema_md5": "aaaa"}}}]
+                     "recovery": {"converged": True, "fingerprint": {"schema_sha": "aaaa"}}}]
     r["verdict"], r["reasons"] = rpt.verdict(r)
     md = rpt.render_markdown(r)
     assert "**PASS**" in md and "| client-check |" in md and "rc=0, invalid left: ix" in md and "gone" in md

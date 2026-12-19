@@ -14,6 +14,7 @@ import psycopg
 from psycopg import sql
 
 from . import guard
+from .paths import safe_ident
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = {"100k": ("lockdress_tpl_100k", 100_000), "1m": ("lockdress_tpl_1m", 1_000_000)}
@@ -72,12 +73,13 @@ class Config:
     psql_cmd: list[str] = field(default_factory=lambda: _default_cmd("scripts/pg.sh", ["psql"])
                                 + (["psql"] if (ROOT / "scripts/pg.sh").exists() else []))
     pg_ctl_cmd: list[str] | None = None
+    password: str | None = os.environ.get("PGPASSWORD")  # None: libpq falls back to ~/.pgpass / trust
     disk_path: str = str(ROOT)
     min_free: int = guard.MIN_FREE_BYTES
 
     def conninfo(self, db: str, app: str = "lockdress") -> str:
-        return psycopg.conninfo.make_conninfo(host=self.host, port=self.port, user=self.user, dbname=db,
-                                              application_name=app, options="-c jit=off")
+        return psycopg.conninfo.make_conninfo(host=self.host, port=self.port, user=self.user, password=self.password,
+                                              dbname=safe_ident(db), application_name=app, options="-c jit=off")
 
     def url(self, db: str, app: str = "lockdress-migration") -> str:
         return f"postgresql+psycopg://{self.user}@{self.host}:{self.port}/{db}?application_name={app}"
@@ -199,12 +201,12 @@ def data_checksums(cfg: Config, conn: psycopg.Connection) -> dict[str, str | Non
 def fingerprint(cfg: Config, conn: psycopg.Connection, with_data: bool = True) -> dict[str, Any]:
     import hashlib
     lines = schema_lines(cfg, conn)
-    fp: dict[str, Any] = {"schema_md5": hashlib.md5("\n".join(lines).encode()).hexdigest(), "schema_lines": len(lines),
+    fp: dict[str, Any] = {"schema_sha": hashlib.sha256("\n".join(lines).encode()).hexdigest(), "schema_lines": len(lines),
                           "alembic_version": alembic_version(conn)}
     if with_data:
         sums = data_checksums(cfg, conn)
         fp["data"] = sums
-        fp["data_md5"] = hashlib.md5("\n".join(f"{k}={v}" for k, v in sorted(sums.items())).encode()).hexdigest()
+        fp["data_sha"] = hashlib.sha256("\n".join(f"{k}={v}" for k, v in sorted(sums.items())).encode()).hexdigest()
     return fp
 
 

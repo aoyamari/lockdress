@@ -51,7 +51,7 @@ def do_step(ledger: Ledger, out: Path, migration: Path, scale: str, profile: str
     def correct() -> dict[str, Any]:
         adir = build_dir(migration / "migration.py", d / "alembic")
         r = correct_run(cfg, adir, d / "correct", f"{PREFIX}_{slug}_correct")
-        return {k: r[k] for k in ("rc", "schema_md5", "data_md5", "alembic_version", "invalid_after")}
+        return {k: r[k] for k in ("rc", "schema_sha", "data_sha", "alembic_version", "invalid_after")}
 
     def report() -> dict[str, Any]:
         parts = {s: (ledger.done(key(slug, scale, profile, s)) or {}).get("result") for s in STEPS[:-1]}
@@ -79,7 +79,7 @@ def stable_summary(ledger: Ledger) -> dict[str, Any]:
         elif step == "load":
             t |= {"load_rc": res["rc"], "over_budget": res["blocked_ms"] > BLOCKED_MS_BUDGET, "rewritten": res["rewritten"]}
         elif step == "correct":
-            t |= {"correct_rc": res["rc"], "schema_md5": res["schema_md5"], "data_md5": res["data_md5"],
+            t |= {"correct_rc": res["rc"], "schema_sha": res["schema_sha"], "data_sha": res["data_sha"],
                   "version": res["alembic_version"], "invalid_after": res["invalid_after"]}
     return dict(sorted(out.items()))
 
@@ -120,16 +120,20 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--ledger", type=Path, required=True)
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--migration", type=Path, required=True)
-    s.add_argument("--scale", default="100k")
-    s.add_argument("--profile", default="oltp")
+    s.add_argument("--scale", default="100k", choices=sorted(D.TEMPLATES))
+    s.add_argument("--profile", default="oltp", choices=["oltp", "longread", "idle"])
     s.add_argument("--step", choices=STEPS, required=True)
     sub.add_parser("sweep")
     a = sub.add_parser("audit")
     a.add_argument("--ledger", type=Path, required=True)
     a.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
+    from .paths import safe_path
+    for name in ("ledger", "out", "migration"):
+        if getattr(args, name, None) is not None:
+            setattr(args, name, safe_path(getattr(args, name)))
     if args.cmd == "step":
-        print(json.dumps(do_step(Ledger(args.ledger), args.out, args.migration.resolve(), args.scale, args.profile, args.step)))
+        print(json.dumps(do_step(Ledger(args.ledger), args.out, args.migration, args.scale, args.profile, args.step)))
     elif args.cmd == "sweep":
         print(json.dumps({"swept_clones": sweep(_cfg("100k"))}))
     else:

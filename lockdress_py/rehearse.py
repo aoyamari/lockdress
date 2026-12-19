@@ -98,7 +98,7 @@ def verify_pair(cfg: D.Config, original: Path, rewrite: Path, d: Path) -> dict[s
     schema_diff = [ln for ln in difflib.unified_diff(a["lines"], b["lines"], "original", "rewrite", lineterm="", n=0)
                    if ln[:1] in "+-" and not ln.startswith(("+++", "---"))]
     data_diff = sorted(t for t in set(a["data"]) | set(b["data"]) if a["data"].get(t) != b["data"].get(t))
-    res = {"rc": [a["rc"], b["rc"]], "schema_md5": [a["schema_md5"], b["schema_md5"]], "data_md5": [a["data_md5"], b["data_md5"]],
+    res = {"rc": [a["rc"], b["rc"]], "schema_sha": [a["schema_sha"], b["schema_sha"]], "data_sha": [a["data_sha"], b["data_sha"]],
            "schema_diff": schema_diff, "data_diff": data_diff, "invalid_after": [a["invalid_after"], b["invalid_after"]],
            "identical": a["rc"] == 0 and b["rc"] == 0 and not schema_diff and not data_diff}
     (d / "verify.json").write_text(json.dumps(res, indent=2))

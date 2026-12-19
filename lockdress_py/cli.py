@@ -42,10 +42,22 @@ def _cfg(args: argparse.Namespace):
     if getattr(args, "template", None):
         cfg.template = args.template
     if getattr(args, "pg_ctl", None):
-        cfg.pg_ctl_cmd = split_cmd(args.pg_ctl)
+        cfg.pg_ctl_cmd = _checked_cmd(split_cmd(args.pg_ctl))
     if getattr(args, "prefix", None):
-        cfg.prefix = args.prefix
+        from .paths import safe_ident
+        cfg.prefix = safe_ident(args.prefix)
     return cfg
+
+
+def _checked_cmd(cmd: list[str]) -> list[str]:
+    """The executable must exist: a path inside the allowed roots, or a name found on PATH."""
+    import os
+    import shutil
+    from .paths import safe_path
+    exe = str(safe_path(cmd[0])) if os.sep in cmd[0] else shutil.which(cmd[0])
+    if not exe:
+        raise ValueError(f"executable not found: {cmd[0]}")
+    return [exe, *cmd[1:]]
 
 
 def _csv(s: str) -> list[str]:
@@ -97,7 +109,9 @@ def parse(argv: list[str]) -> argparse.Namespace:
 def _lint(args) -> int:
     from .lint import classify, lint_source
     n = 0
-    for fp in args.files:
+    from .paths import safe_path
+    for raw in args.files:
+        fp = safe_path(raw)
         found = lint_source(fp.read_text())
         for x in found:
             print(f"{fp}:{x.line}: {x.rule} {x.message}")
@@ -127,9 +141,10 @@ def _rehearse(args) -> int:
         print(f"unknown crash mode/profile: {', '.join(bad)}; crash modes {', '.join(CRASH_MODES)}; "
               f"profiles {', '.join(PROFILES)}", file=sys.stderr)
         return 2
+    from .paths import safe_path
     cfg = _cfg(args)
-    alembic_dir = args.alembic_dir.resolve()
-    out = (args.out or Path("runs/rehearse") / alembic_dir.name).resolve()
+    alembic_dir = safe_path(args.alembic_dir)
+    out = safe_path(args.out or Path("runs/rehearse") / alembic_dir.name)
     report = rehearse(cfg, alembic_dir, out, LoadOpts(rows=rows_of(cfg.template), profiles=profiles), crashes)
     print(f"{report['verdict']}  {out / 'report.md'}")
     for r in report["reasons"]:
@@ -144,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     from .guard import DiskLow
     try:
         if args.cmd == "preflight":
-            return _preflight(args)
+            return _preflight(args)  # --db is checked by safe_ident when the conninfo is built
         if args.cmd == "seed":
             from .db import seed_template
             for scale in args.scales or ["100k", "1m"]:
@@ -158,7 +173,8 @@ def main(argv: list[str] | None = None) -> int:
             from .corpus import run_corpus
             from .rehearse import LoadOpts, rows_of
             cfg = _cfg(args)
-            rep = run_corpus(cfg, args.dir.resolve(), args.out.resolve(),
+            from .paths import safe_path
+            rep = run_corpus(cfg, safe_path(args.dir), safe_path(args.out),
                              LoadOpts(rows=rows_of(cfg.template), profiles=_csv(args.profiles)), args.rewrites, _csv(args.only))
             print(f"{rep['summary']}  {args.out / 'report.md'}")
             return 0 if rep["ok"] else EXIT_FAIL

@@ -38,7 +38,8 @@ def test_parse_defaults():
 def test_cfg_and_split():
     from lockdress_py.rehearse import rows_of, split_cmd
     cfg = cli._cfg(cli.parse(["rehearse", "d", "--scale", "1m", "--pg-ctl", "scripts/pg.sh pg_ctl", "--prefix", "ldx"]))
-    assert cfg.template == "lockdress_tpl_1m" and cfg.pg_ctl_cmd == ["scripts/pg.sh", "pg_ctl"] and cfg.prefix == "ldx"
+    assert cfg.template == "lockdress_tpl_1m" and cfg.prefix == "ldx"
+    assert cfg.pg_ctl_cmd == [str(ROOT / "scripts/pg.sh"), "pg_ctl"]
     assert split_cmd(None) is None
     assert rows_of("lockdress_tpl_1m") == 1_000_000 and rows_of("other") == 100_000
 

@@ -37,3 +37,23 @@ def test_audit_flags_repeats():
             {"key": "a", "status": "done"}]
     assert audit(recs)["repeated_completed_steps"] == ["a"]
     assert json.dumps(audit([]))
+
+
+def test_safe_path_and_ident(tmp_path, monkeypatch):
+    from lockdress_py.paths import safe_ident, safe_path
+    assert safe_path(tmp_path) == tmp_path.resolve()
+    with pytest.raises(ValueError):
+        safe_path("/etc/passwd")
+    monkeypatch.setenv("LOCKDRESS_WORKDIR", "/etc")
+    assert str(safe_path("/etc/hostname")) == "/etc/hostname"
+    assert safe_ident("ld_load_oltp") == "ld_load_oltp"
+    for bad in ("X", "a-b", "a;drop", "", "1abc"):
+        with pytest.raises(ValueError):
+            safe_ident(bad)
+
+
+def test_checked_cmd():
+    from lockdress_py import cli
+    assert cli._checked_cmd(["sh", "-c"])[0].endswith("/sh")
+    with pytest.raises(ValueError):
+        cli._checked_cmd(["no-such-binary-xyz"])
