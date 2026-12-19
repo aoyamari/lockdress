@@ -28,3 +28,8 @@
 {"event":"step","key":"night|entry|c11_safe_nullable_column|100k|tirion|i2","step":"i2__c11_safe_nullable_column","ran":true,"ms":22291,"disk_free_gb":13.08,"ok":true,"ts":1797673896668,"pid":339503}
 {"event":"step","key":"night|entry|c12_safe_index_new_table|100k|tirion|i2","step":"i2__c12_safe_index_new_table","ran":true,"ms":18194,"disk_free_gb":13.08,"ok":true,"ts":1797673914878,"pid":339503}
 {"event":"step","key":"night|tirion|c02_unique_index_sql|100k|i2","step":"i2__tirion__c02_unique_index_sql","ran":true,"ms":110700,"disk_free_gb":13.07,"tirion":"candidate","diagnose":"different","verify_ok":true,"ts":1797674025600,"pid":339503}
+{"event":"heartbeat","label":"i2","pushed":true,"commit":"086995a8e1658ae0e917dfce39264d7407ae9b35","ms":1841,"ts":1797674027461,"pid":339503}
+{"event":"step","key":"heartbeat|i2","step":"heartbeat__i2","ran":true,"ms":1842,"disk_free_gb":13.07,"pushed":true,"ts":1797674027462,"pid":339503}
+{"event":"step","key":"morning_report","step":"morning_report","ms":414,"disk_free_gb":13.07,"ts":1797674027888,"pid":339503}
+{"event":"step","key":"verify_run","step":"verify_run","ran":true,"ms":148,"disk_free_gb":13.07,"ok":true,"ts":1797674028050,"pid":339503}
+{"event":"end","status":"succeeded","disk_free_gb":13.07,"ts":1797674028123,"pid":339503}
