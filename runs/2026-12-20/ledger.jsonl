@@ -1135,3 +1135,18 @@
 {"key": "night|entry|c12_safe_index_new_table|1m|tirion|i48", "status": "done", "result": {"skipped": "deadline", "slug": "c12_safe_index_new_table", "iteration": 48}, "ts": 1797711428.273605, "pid": 462821}
 {"key": "night|tirion|c06_set_not_null_sql|1m|i48", "status": "done", "result": {"skipped": "deadline", "slug": "c06_set_not_null_sql", "iteration": 48}, "ts": 1797711428.9345856, "pid": 462822}
 {"key": "night|heartbeat|i48", "status": "started", "ts": 1797711429.4286337, "pid": 462823}
+{"key": "night|heartbeat|i48", "status": "done", "result": {"branch": "night/2026-12-20", "files": ["ledger.jsonl", "events.jsonl"], "label": "i48", "commit": "70c013813e939f78c6bcfb68c659b778bbed3c20", "changed": true, "pushed": true}, "ts": 1797711431.0262716, "pid": 462823}
+{"key": "night|entry|c01_index_plain|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c01_index_plain", "iteration": 49}, "ts": 1797711431.6225104, "pid": 462857}
+{"key": "night|entry|c02_unique_index_sql|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c02_unique_index_sql", "iteration": 49}, "ts": 1797711432.1745625, "pid": 462858}
+{"key": "night|entry|c03_fk_validate|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c03_fk_validate", "iteration": 49}, "ts": 1797711432.7777197, "pid": 462859}
+{"key": "night|entry|c04_check_validate|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c04_check_validate", "iteration": 49}, "ts": 1797711433.3610828, "pid": 462860}
+{"key": "night|entry|c05_set_not_null|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c05_set_not_null", "iteration": 49}, "ts": 1797711433.9002757, "pid": 462861}
+{"key": "night|entry|c06_set_not_null_sql|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c06_set_not_null_sql", "iteration": 49}, "ts": 1797711434.488029, "pid": 462865}
+{"key": "night|entry|c07_alter_type|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c07_alter_type", "iteration": 49}, "ts": 1797711435.1553595, "pid": 462866}
+{"key": "night|entry|c08_volatile_default|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c08_volatile_default", "iteration": 49}, "ts": 1797711435.686835, "pid": 462867}
+{"key": "night|entry|c09_backfill_update|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c09_backfill_update", "iteration": 49}, "ts": 1797711436.2262864, "pid": 462869}
+{"key": "night|entry|c10_safe_cic|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c10_safe_cic", "iteration": 49}, "ts": 1797711436.8610504, "pid": 462870}
+{"key": "night|entry|c11_safe_nullable_column|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c11_safe_nullable_column", "iteration": 49}, "ts": 1797711437.5524018, "pid": 462871}
+{"key": "night|entry|c12_safe_index_new_table|1m|tirion|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c12_safe_index_new_table", "iteration": 49}, "ts": 1797711438.2836416, "pid": 462872}
+{"key": "night|tirion|c01_index_plain|1m|i49", "status": "done", "result": {"skipped": "deadline", "slug": "c01_index_plain", "iteration": 49}, "ts": 1797711438.9249332, "pid": 462873}
+{"key": "night|heartbeat|i49", "status": "started", "ts": 1797711439.5701535, "pid": 462874}
