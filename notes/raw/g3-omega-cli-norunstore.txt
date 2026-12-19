@@ -1,0 +1,10 @@
+process tree before kill:
+      PID    PPID CMD
+   258917  258912 omega
+killed omega pid 258917 (kill -9); children were: none
+requests before resume: step1=1 step2=1
+resume 
+resume rc=1
+Usage: omega workflow resume <runId> --checkpoint <checkpointId|latest> [--value text|--value-json json] [--resume-key key] [--release-claim] [--allow-unfingerprinted-checkpoint] [--allow-graph-change] [--run-store .omega/workflow-runs.json|.omega/workflow-runs.sqlite]
+requests after resume: step1=1 step2=1
+orphans: none

@@ -1,0 +1,23 @@
+diff --git a/versions/0001_ix_orders_customer.py b/versions/0001_ix_orders_customer.py
+index 4b9b169..1578263 100644
+--- a/versions/0001_ix_orders_customer.py
++++ b/versions/0001_ix_orders_customer.py
+@@ -1,4 +1,4 @@
+-"""add index on orders(customer_id, created_at) — plain (blocking)
++"""add index on orders(customer_id, created_at) — concurrently
+ 
+ Revision ID: 0001
+ """
+@@ -11,8 +11,10 @@ depends_on = None
+ 
+ 
+ def upgrade() -> None:
+-    op.create_index("ix_orders_customer_created", "orders", ["customer_id", "created_at"])
++    with op.get_context().autocommit_block():
++        op.execute("CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_orders_customer_created ON orders (customer_id, created_at)")
+ 
+ 
+ def downgrade() -> None:
+-    op.drop_index("ix_orders_customer_created", table_name="orders")
++    with op.get_context().autocommit_block():
++        op.execute("DROP INDEX CONCURRENTLY IF EXISTS ix_orders_customer_created")

@@ -1,0 +1,86 @@
+{
+ "id": "lockdress-two-step-gated",
+ "name": "Lockdress two-step smoke",
+ "entryNodeIds": [
+  "input"
+ ],
+ "outputNodeId": "final",
+ "nodes": [
+  {
+   "id": "input",
+   "kind": "input",
+   "label": "Request"
+  },
+  {
+   "id": "step1_rehearse",
+   "kind": "agent",
+   "label": "Step 1",
+   "config": {
+    "agent": {
+     "id": "rehearser",
+     "name": "Rehearser",
+     "instructions": "Answer briefly.",
+     "model": "mock-1",
+     "tools": []
+    },
+    "input": "MOCK_PONG step1"
+   }
+  },
+  {
+   "id": "checkpoint_gate",
+   "kind": "approval",
+   "label": "Checkpoint gate",
+   "config": {
+    "approvalId": "step1-done",
+    "reason": "Persist step 1 before step 2",
+    "required": true,
+    "inputFrom": "nodes.step1_rehearse.content"
+   }
+  },
+  {
+   "id": "step2_report",
+   "kind": "agent",
+   "label": "Step 2",
+   "config": {
+    "agent": {
+     "id": "reporter",
+     "name": "Reporter",
+     "instructions": "Answer briefly.",
+     "model": "mock-1",
+     "tools": []
+    },
+    "input": "MOCK_SLOW:8000 step2 after {{nodes.step1_rehearse.content}}"
+   }
+  },
+  {
+   "id": "final",
+   "kind": "output",
+   "label": "Done",
+   "config": {
+    "inputFrom": "nodes.step2_report.content"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "source": "input",
+   "target": "step1_rehearse"
+  },
+  {
+   "id": "e2",
+   "source": "step1_rehearse",
+   "target": "checkpoint_gate"
+  },
+  {
+   "id": "e3",
+   "source": "checkpoint_gate",
+   "target": "step2_report"
+  },
+  {
+   "id": "e4",
+   "source": "step2_report",
+   "target": "final"
+  }
+ ]
+}

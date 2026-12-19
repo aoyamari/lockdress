@@ -1,0 +1,122 @@
+[
+ {
+  "run": "rewrite",
+  "type": "stream_header",
+  "data": {
+   "session_id": "sess_697216adae02a4b7",
+   "provider": "vertex",
+   "model": "google/gemini-3.5-flash",
+   "permission_mode": "fail-on-ask"
+  }
+ },
+ {
+  "run": "rewrite",
+  "type": "effective_restrictions",
+  "data": {
+   "allow_patterns": [],
+   "deny_patterns": [],
+   "unmatched_allow": [],
+   "unmatched_deny": [],
+   "max_model_requests": 12,
+   "no_subagents": false
+  }
+ },
+ {
+  "run": "rewrite",
+  "type": "tool_call_started",
+  "data": {
+   "name": "read_slice",
+   "path": "versions/0001_ix_orders_customer.py"
+  }
+ },
+ {
+  "run": "rewrite",
+  "type": "failed",
+  "data": {
+   "message": "provider request failed: Google Agent Platform 403 Forbidden: Access requires an eligible paid billing account in a supported region, subject to our terms and policies. (type=PERMISSION_DENIED, code=4"
+  }
+ },
+ {
+  "run": "rewrite",
+  "type": "session_usage",
+  "data": {
+   "input_tokens": 13224,
+   "output_tokens": 391,
+   "estimated_usd_micros": 19226
+  }
+ },
+ {
+  "run": "rewrite",
+  "type": "run_outcome",
+  "data": {
+   "outcome": {
+    "status": "failed"
+   }
+  }
+ },
+ {
+  "run": "rewrite2",
+  "type": "stream_header",
+  "data": {
+   "session_id": "sess_d7235c967f7a3b0a",
+   "provider": "vertex",
+   "model": "google/gemini-3.5-flash",
+   "permission_mode": "fail-on-ask"
+  }
+ },
+ {
+  "run": "rewrite2",
+  "type": "effective_restrictions",
+  "data": {
+   "allow_patterns": [],
+   "deny_patterns": [],
+   "unmatched_allow": [],
+   "unmatched_deny": [],
+   "max_model_requests": 12,
+   "no_subagents": false
+  }
+ },
+ {
+  "run": "rewrite2",
+  "type": "tool_call_started",
+  "data": {
+   "name": "read_slice",
+   "path": "versions/0001_ix_orders_customer.py"
+  }
+ },
+ {
+  "run": "rewrite2",
+  "type": "tool_call_started",
+  "data": {
+   "name": "apply_patch",
+   "path": [
+    "versions/0001_ix_orders_customer.py"
+   ]
+  }
+ },
+ {
+  "run": "rewrite2",
+  "type": "failed",
+  "data": {
+   "message": "provider request failed: Google Agent Platform 403 Forbidden: Access requires an eligible paid billing account in a supported region, subject to our terms and policies. (type=PERMISSION_DENIED, code=4"
+  }
+ },
+ {
+  "run": "rewrite2",
+  "type": "session_usage",
+  "data": {
+   "input_tokens": 20789,
+   "output_tokens": 2099,
+   "estimated_usd_micros": 29964
+  }
+ },
+ {
+  "run": "rewrite2",
+  "type": "run_outcome",
+  "data": {
+   "outcome": {
+    "status": "failed"
+   }
+  }
+ }
+]

@@ -1,0 +1,110 @@
+{
+ "g3-run": {
+  "provider": "mock-1",
+  "status": "waiting",
+  "steps": [
+   [
+    "input",
+    "succeeded"
+   ],
+   [
+    "step1_rehearse",
+    "succeeded"
+   ],
+   [
+    "checkpoint_gate",
+    "waiting"
+   ]
+  ],
+  "lineage": null
+ },
+ "g3-resume": {
+  "provider": "mock-1",
+  "status": "waiting",
+  "steps": [
+   [
+    "input",
+    "succeeded"
+   ],
+   [
+    "step1_rehearse",
+    "succeeded"
+   ],
+   [
+    "checkpoint_gate",
+    "waiting"
+   ],
+   [
+    "checkpoint_gate",
+    "waiting"
+   ]
+  ],
+  "lineage": {
+   "runId": "workflow_run_2cef8be3-45b3-42f3-9585-27266495f701",
+   "status": "waiting",
+   "continuationCount": 1,
+   "continuationRunIds": [
+    "workflow_run_d01b8068-300f-490b-baeb-c5d200201bfc"
+   ],
+   "latestContinuation": {
+    "runId": "workflow_run_d01b8068-300f-490b-baeb-c5d200201bfc",
+    "traceId": "trace_ad477271-bd00-460a-a961-d9aa5d26d951",
+    "checkpointId": "workflow_checkpoint_5bfc77d1-7ea2-4587-abd0-e40430debed8",
+    "status": "waiting",
+    "source": "omega-cli-resume",
+    "at": "2026-12-19T04:49:01.134Z"
+   }
+  }
+ },
+ "g3-approve2": {
+  "provider": "mock-1",
+  "status": "succeeded",
+  "steps": [
+   [
+    "input",
+    "succeeded"
+   ],
+   [
+    "step1_rehearse",
+    "succeeded"
+   ],
+   [
+    "checkpoint_gate",
+    "waiting"
+   ],
+   [
+    "checkpoint_gate",
+    "waiting"
+   ],
+   [
+    "checkpoint_gate",
+    "succeeded"
+   ],
+   [
+    "step2_report",
+    "succeeded"
+   ],
+   [
+    "final",
+    "succeeded"
+   ]
+  ],
+  "lineage": {
+   "runId": "workflow_run_2cef8be3-45b3-42f3-9585-27266495f701",
+   "status": "succeeded",
+   "continuationCount": 2,
+   "continuationRunIds": [
+    "workflow_run_d01b8068-300f-490b-baeb-c5d200201bfc",
+    "workflow_run_cbbd60fe-71ad-4d52-ae31-3d00edd048a4"
+   ],
+   "latestContinuation": {
+    "runId": "workflow_run_cbbd60fe-71ad-4d52-ae31-3d00edd048a4",
+    "traceId": "trace_61a7833c-6c6b-4ee1-a304-b9f2c198f79d",
+    "checkpointId": "workflow_checkpoint_6c3ce2c6-227d-4fd7-baca-fac18ff8a0cb",
+    "status": "succeeded",
+    "source": "omega-cli-approval",
+    "at": "2026-12-19T04:49:18.137Z"
+   }
+  }
+ }
+}
