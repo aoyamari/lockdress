@@ -7,6 +7,9 @@
   lockdress preflight --db <name>                                 -> exit 3 if any invalid index
   lockdress lint <migration.py>...                                -> exit 1 on findings
   lockdress clean                                                 -> drop every throwaway clone
+  lockdress publish --entry E --rewrite R --target T --github O/R --ledger L   -> deterministic branch + one PR
+  lockdress sonar-lane --pr N --branch B --target T --replay K --original M ... -> gate red -> Tirion fix -> green
+  lockdress morning-report --ledger L --out DIR                   -> DIR/morning-report.md from the ledger alone
 """
 from __future__ import annotations
 
@@ -91,6 +94,7 @@ def parse(argv: list[str]) -> argparse.Namespace:
     c.add_argument("--rewrites", choices=["reference", "tirion"], default="reference")
     c.add_argument("--only", default="", help="comma list of corpus slugs")
     c.add_argument("--out", type=Path, default=Path("runs/corpus"))
+    c.add_argument("--repeat", type=int, default=1, help="load runs per (migration, profile); verdict = worst run")
     c.add_argument("--prefix", default="ld")
     _conn_args(c)
 
@@ -103,6 +107,37 @@ def parse(argv: list[str]) -> argparse.Namespace:
 
     cl = sub.add_parser("clean", help="drop every throwaway clone (ld_*, ldtest_*, ldplug_*)")
     _conn_args(cl)
+
+    pb = sub.add_parser("publish", help="open (or reuse) the PR for one verified rewrite")
+    pb.add_argument("--entry", type=Path, required=True, help="corpus entry.json of the rewrite")
+    pb.add_argument("--rewrite", type=Path, required=True)
+    pb.add_argument("--target", required=True, help="repo-relative path the rewrite replaces")
+    pb.add_argument("--github", required=True, help="owner/repo")
+    pb.add_argument("--ledger", type=Path, required=True)
+    pb.add_argument("--repo", type=Path, default=Path("."))
+    pb.add_argument("--base", default="origin/main")
+    pb.add_argument("--crash", type=Path, help="rehearse report.json with crash results")
+
+    sl = sub.add_parser("sonar-lane", help="drive a PR's SonarCloud gate to green with Tirion fixes (max 2 rounds)")
+    sl.add_argument("--pr", type=int, required=True)
+    sl.add_argument("--branch", required=True)
+    sl.add_argument("--target", required=True)
+    sl.add_argument("--replay", required=True)
+    sl.add_argument("--original", type=Path, required=True, help="original migration (for the two-clone verifier)")
+    sl.add_argument("--github", required=True)
+    sl.add_argument("--project", required=True, help="SonarCloud project key")
+    sl.add_argument("--ledger", type=Path, required=True)
+    sl.add_argument("--work", type=Path, required=True)
+    sl.add_argument("--repo", type=Path, default=Path("."))
+    sl.add_argument("--scale", choices=["100k", "1m"], default="1m")
+    sl.add_argument("--profiles", default="oltp,longread,idle")
+    sl.add_argument("--max-rounds", type=int, default=2)
+    sl.add_argument("--prefix", default="ld")
+    _conn_args(sl)
+
+    mr = sub.add_parser("morning-report", help="render the morning report from a ledger")
+    mr.add_argument("--ledger", type=Path, required=True)
+    mr.add_argument("--out", type=Path, required=True)
     return ap.parse_args(argv)
 
 
@@ -169,13 +204,26 @@ def main(argv: list[str] | None = None) -> int:
             from .db import drop_all_clones
             print("dropped:", ", ".join(drop_all_clones(_cfg(args))) or "none")
             return 0
+        if args.cmd == "publish":
+            from .prflow import cmd_publish
+            return cmd_publish(args)
+        if args.cmd == "sonar-lane":
+            from .prflow import cmd_sonar_lane
+            return cmd_sonar_lane(args, _cfg(args))
+        if args.cmd == "morning-report":
+            from .ledger import Ledger
+            from .morning import write_report
+            from .paths import safe_path
+            print(write_report(Ledger(safe_path(args.ledger)).records(), safe_path(args.out)))
+            return 0
         if args.cmd == "corpus":
             from .corpus import run_corpus
             from .rehearse import LoadOpts, rows_of
             cfg = _cfg(args)
             from .paths import safe_path
             rep = run_corpus(cfg, safe_path(args.dir), safe_path(args.out),
-                             LoadOpts(rows=rows_of(cfg.template), profiles=_csv(args.profiles)), args.rewrites, _csv(args.only))
+                             LoadOpts(rows=rows_of(cfg.template), profiles=_csv(args.profiles)), args.rewrites, _csv(args.only),
+                             repeat=max(1, args.repeat))
             print(f"{rep['summary']}  {args.out / 'report.md'}")
             return 0 if rep["ok"] else EXIT_FAIL
         return _rehearse(args)
