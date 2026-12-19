@@ -1,0 +1,65 @@
+{
+  "run": "2026-12-19-deadline-w3",
+  "ok": true,
+  "checks": {
+    "busy_ratio": {
+      "value": 0.9762,
+      "target": ">= 0.95",
+      "ok": true
+    },
+    "max_gap_seconds": {
+      "value": 0.1,
+      "target": "< 120",
+      "ok": true
+    },
+    "duplicate_done_keys": {
+      "value": 0,
+      "keys": [],
+      "target": "== 0",
+      "ok": true
+    },
+    "sleep_uses": {
+      "value": 0,
+      "where": [],
+      "target": "== 0",
+      "ok": true
+    }
+  },
+  "timing": {
+    "wall_seconds": 22.4,
+    "step_seconds": 21.8,
+    "busy_ratio": 0.9762,
+    "max_gap_seconds": 0.1,
+    "max_gap_before": "night|entry|c01_index_plain|100k|tirion|i1",
+    "steps": 28
+  },
+  "unique_steps": 28,
+  "step_events": 28,
+  "starts": 1,
+  "end_status": "succeeded",
+  "failed_steps": 0,
+  "supervisor_restarts": 0,
+  "injected_crash_steps": 0,
+  "deadline_skips": 26,
+  "tirion": {
+    "steps": 2,
+    "skipped_deadline": 2,
+    "status": {},
+    "diagnose": {},
+    "verified_ok": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "est_usd": 0
+  },
+  "heartbeats": {
+    "attempts": 0,
+    "pushed": 0,
+    "failed": 0
+  },
+  "provenance": {
+    "git_head": "9eb47882e629dc6bdc502fc72d065f0ec4aa0f40",
+    "git_dirty": false,
+    "corpus_files": 24,
+    "tirion_rewrites": 6
+  }
+}

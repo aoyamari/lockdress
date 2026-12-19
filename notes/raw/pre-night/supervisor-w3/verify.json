@@ -1,0 +1,65 @@
+{
+  "run": "2026-12-19-supervisor-w3",
+  "ok": false,
+  "checks": {
+    "busy_ratio": {
+      "value": 0.7534,
+      "target": ">= 0.95",
+      "ok": false
+    },
+    "max_gap_seconds": {
+      "value": 20.03,
+      "target": "< 120",
+      "ok": true
+    },
+    "duplicate_done_keys": {
+      "value": 0,
+      "keys": [],
+      "target": "== 0",
+      "ok": true
+    },
+    "sleep_uses": {
+      "value": 0,
+      "where": [],
+      "target": "== 0",
+      "ok": true
+    }
+  },
+  "timing": {
+    "wall_seconds": 81.9,
+    "step_seconds": 61.7,
+    "busy_ratio": 0.7534,
+    "max_gap_seconds": 20.03,
+    "max_gap_before": "night|entry|c12_safe_index_new_table|100k|tirion|i1",
+    "steps": 5
+  },
+  "unique_steps": 5,
+  "step_events": 5,
+  "starts": 2,
+  "end_status": "succeeded",
+  "failed_steps": 0,
+  "supervisor_restarts": 1,
+  "injected_crash_steps": 0,
+  "deadline_skips": 0,
+  "tirion": {
+    "steps": 0,
+    "skipped_deadline": 0,
+    "status": {},
+    "diagnose": {},
+    "verified_ok": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "est_usd": 0
+  },
+  "heartbeats": {
+    "attempts": 0,
+    "pushed": 0,
+    "failed": 0
+  },
+  "provenance": {
+    "git_head": "9eb47882e629dc6bdc502fc72d065f0ec4aa0f40",
+    "git_dirty": false,
+    "corpus_files": 24,
+    "tirion_rewrites": 6
+  }
+}
