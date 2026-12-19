@@ -7,7 +7,7 @@ PAT='(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|squ_
 hits=0
 tree=$(git grep --untracked -nIE "$PAT" -- . ':!scripts/secret_scan.sh' | cut -d: -f1,2)
 [ -n "$tree" ] && { echo "tree hits:"; echo "$tree"; hits=1; }
-hist=$(git log --all -p --no-color | grep -cE "^\+.*$PAT" | grep -v '^0$' || true)
+hist=$(git log --all -p --no-color -- . ':!scripts/secret_scan.sh' | grep -cE "^\+.*$PAT" | grep -v '^0$' || true)
 [ -n "$hist" ] && { echo "history: $hist added lines match a secret pattern"; hits=1; }
 # literal values of the local env files (never printed): search tree + history for each value
 for f in "$HOME/.config/night-shift/sonar.env" "$HOME/.config/night-shift/deepseek.env"; do
