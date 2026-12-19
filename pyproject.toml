@@ -3,6 +3,10 @@ name = "lockdress"
 version = "0.0.1"
 requires-python = ">=3.11"
 license = "MIT"
+dependencies = ["psycopg[binary]>=3.2", "alembic>=1.13", "sqlalchemy>=2.0"]
+
+[project.scripts]
+lockdress = "lockdress_py.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-cov>=5"]

@@ -28,7 +28,7 @@ jobs:
           npm test
       - name: Python tests + coverage.xml
         run: |
-          pip install pytest pytest-cov
+          pip install pytest pytest-cov 'psycopg[binary]>=3.2'
           python -m pytest -q --cov --cov-report=xml:coverage/coverage.xml
       - name: SonarQube Cloud scan
         uses: SonarSource/sonarqube-scan-action@v9
