@@ -9,7 +9,12 @@ permissions:
   pull-requests: read
 jobs:
   test-and-scan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    env:
+      LOCKDRESS_PG_BIN: /usr/lib/postgresql/16/bin
+      PGHOST: 127.0.0.1
+      PGPORT: "55432"
+      PGUSER: postgres
     steps:
       - uses: actions/checkout@v7
         with:
@@ -20,17 +25,27 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+      - name: Postgres 16 (throwaway cluster on 55432, controlled by pg_ctl for crash tests)
+        run: |
+          [ -x "$LOCKDRESS_PG_BIN/pg_ctl" ] || { sudo apt-get update -q && sudo apt-get install -yq postgresql-16 postgresql-contrib-16; }
+          echo "PGDATA=$RUNNER_TEMP/pgdata" >> "$GITHUB_ENV"
+          export PGDATA="$RUNNER_TEMP/pgdata"
+          scripts/pg.sh initdb -U postgres -A trust --no-sync >/dev/null
+          printf "port = 55432\nlisten_addresses = '127.0.0.1'\nunix_socket_directories = '/tmp'\nwal_level = minimal\nmax_wal_senders = 0\nfsync = off\njit = off\nmax_wal_size = 256MB\n" >> "$PGDATA/postgresql.conf"
+          scripts/pg.sh pg_ctl -l "$RUNNER_TEMP/pg.log" -w start
       - name: Node tests + lcov
         run: |
           npm ci
           npm run typecheck
           mkdir -p coverage
           npm test
-      - name: Python tests + coverage.xml
+      - name: Python tests (unit + Postgres integration) + coverage.xml
         run: |
-          pip install pytest pytest-cov 'psycopg[binary]>=3.2'
-          python -m pytest -q --cov --cov-report=xml:coverage/coverage.xml
-      - name: SonarQube Cloud scan
+          pip install pytest pytest-cov 'psycopg[binary]>=3.2' 'alembic>=1.13' 'sqlalchemy>=2.0'
+          python -m pytest -q -rs --cov --cov-report=xml:coverage/coverage.xml
+      - name: SonarQube Cloud scan (waits for the quality gate)
         uses: SonarSource/sonarqube-scan-action@v9
+        with:
+          args: -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

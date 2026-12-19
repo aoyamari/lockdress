@@ -1,0 +1,3 @@
+{"type": "accepted", "ts_unix_ms": 1797659356442}
+{"type": "failed", "data": {"message": "provider request failed: OpenAI-compatible (custom) 401 Unauthorized: Authentication Fails, Your api key: **** is invalid (request_id: 5f853b00-c6d1-44d2-b74e-ad780a8aafe0) (type=authentication_error, code=authentication_error) \u2014 hint: OpenAI-compatible (custom) at https://api.deepseek.com refused the key this Provider profile sends. Store the key the server expects with `tirion auth set <profile>`, or correct the variable the profile reads it from.", "session_cost": {"input_tokens": null, "output_tokens": null, "reasoning_output_tokens": null, 
+{"type": "run_outcome", "data": {"outcome": {"status": "failed"}}, "ts_unix_ms": 1797659357349}
