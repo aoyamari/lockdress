@@ -161,12 +161,11 @@ def reclaim_orphan_dirs(cfg: D.Config, since: float) -> list[dict[str, Any]]:
 
 def _createdb_attempt(cfg: D.Config, target: str, how: str, d: Path) -> dict[str, Any]:
     """Start CREATE DATABASE target TEMPLATE cfg.template in a child, kill it (client or postmaster) mid copy."""
-    D.safe_ident(target)
-    D.safe_ident(cfg.template)
+    target, template = D.safe_ident(target), D.safe_ident(cfg.template)
     code = CREATEDB_CHILD  # constant: names travel as argv and are quoted with sql.Identifier in the child
     with D.connect(cfg, "postgres") as c:
         c.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(target)))
-        p = D.popen([sys.executable, "-c", code, cfg.conninfo("postgres", "lockdress-createdb"), target, cfg.template],
+        p = D.popen([sys.executable, "-c", code, cfg.conninfo("postgres", "lockdress-createdb"), target, template],
                     log=d / f"createdb_{how}.txt")
         seen = D.wait_for(lambda: c.execute("SELECT 1 FROM pg_stat_activity WHERE application_name = 'lockdress-createdb' "
                                             "AND query ILIKE 'CREATE DATABASE%%' AND state = 'active'").fetchone(), 10, 0.005)

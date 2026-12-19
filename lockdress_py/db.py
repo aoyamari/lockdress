@@ -101,7 +101,9 @@ class Config:
                                               dbname=safe_ident(db), application_name=app, options="-c jit=off")
 
     def url(self, db: str, app: str = "lockdress-migration") -> str:
-        return f"postgresql+psycopg://{self.user}@{self.host}:{self.port}/{db}?application_name={app}"
+        from urllib.parse import quote
+        return (f"postgresql+psycopg://{quote(self.user, safe='')}:{quote(pg_password(), safe='')}"
+                f"@{self.host}:{self.port}/{safe_ident(db)}?application_name={quote(app, safe='')}")
 
 
 def connect(cfg: Config, db: str, app: str = "lockdress") -> psycopg.Connection:
