@@ -67,8 +67,9 @@ def do_step(ledger: Ledger, out: Path, migration: Path, scale: str, profile: str
 
 
 def stable_summary(ledger: Ledger) -> dict[str, Any]:
-    """What must match between an interrupted and an uninterrupted run (timing-free fields)."""
-    from .report import load_ok
+    """What must match between an interrupted and an uninterrupted run: durable state only. Lock-wait verdicts are
+    timing and vary between two independent runs (c03 at 100k: 182.6 vs 616.2 ms observed); corpus --repeat
+    measures that variance, the plug-test does not compare it."""
     out: dict[str, Any] = {}
     for r in ledger.records():
         if r["status"] != "done":
@@ -79,7 +80,7 @@ def stable_summary(ledger: Ledger) -> dict[str, Any]:
         if step == "lint":
             t["static"] = res["static"]
         elif step == "load":
-            t |= {"load_rc": res["rc"], "over_budget": not load_ok(res), "rewritten": res["rewritten"]}
+            t |= {"load_rc": res["rc"], "rewritten": res["rewritten"]}
         elif step == "correct":
             t |= {"correct_rc": res["rc"], "schema_sha": res["schema_sha"], "data_sha": res["data_sha"],
                   "version": res["alembic_version"], "invalid_after": res["invalid_after"]}

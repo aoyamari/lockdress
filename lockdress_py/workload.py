@@ -99,7 +99,7 @@ def pgbench(cfg: Config, db: str, d: Path, rows: int, clients: int = 8, seconds:
     script = ROOT / "rehearsal" / "pgbench_v2.sql"
     return popen([*cfg.pgbench_cmd, "-n", "-c", str(clients), "-j", str(max(1, clients // 2)), "-T", str(seconds),
                   "-D", f"rows={rows}", "-f", str(script), "-l", "--log-prefix=pgbench_log",
-                  "-h", cfg.host, "-p", str(cfg.port), "-U", cfg.user, "-d", db], log=d / "pgbench.txt", cwd=d)
+                  "-h", cfg.host, "-p", str(cfg.port), "-U", cfg.user, db], log=d / "pgbench.txt", cwd=d)  # -d = --debug
 
 
 def stop(proc) -> None:

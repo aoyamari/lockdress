@@ -38,6 +38,26 @@ def interrupted(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [out[k] for k in sorted(out)]
 
 
+def publish_crashes(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Publish attempts that died before `done` (a new `reconciled` of the same key, or none at all)."""
+    open_: dict[str, list[str]] = {}
+    out = []
+    for r in records:
+        k, st = r["key"], r["status"]
+        if not k.startswith("publish|"):
+            continue
+        if st == "reconciled":
+            if k in open_:
+                out.append({"key": k, "last": open_[k][-1], "recovered": True})
+            open_[k] = [st]
+        elif st == "done":
+            open_.pop(k, None)
+        elif k in open_:
+            open_[k].append(st)
+    out += [{"key": k, "last": v[-1], "recovered": False} for k, v in open_.items()]
+    return out
+
+
 def _entries(records: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     by: dict[str, list[dict[str, Any]]] = defaultdict(list)
     seen = set()
@@ -73,6 +93,12 @@ def went_wrong(records: list[dict[str, Any]], entries: dict[str, list[dict[str, 
                        "and completed on rerun; finished steps were not redone")
         else:
             out.append(f"**open failure**: `{it['key']}` started and never finished")
+    for pc in publish_crashes(records):
+        if pc["recovered"]:
+            out.append(f"publisher crash recovered: `{pc['key']}` died after `{pc['last']}`; the rerun reconciled with "
+                       "the remote (no second push, exactly one PR)")
+        else:
+            out.append(f"**open publisher failure**: `{pc['key']}` stopped after `{pc['last']}`")
     for slug, es in entries.items():
         for e in es:
             o, it = C.outcome(e), e.get("iteration", 1)
@@ -157,10 +183,28 @@ def render(records: list[dict[str, Any]]) -> str:
     sonar = [r for r in records if r["key"].startswith("sonar|") and r["status"] in ("gate", "pushed", "done")]
     if not pubs and not sonar:
         out.append("- no PR published from this ledger")
+    by_key: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in sonar:
+        by_key[r["key"].rsplit("|", 1)[-1]].append(r)
+    shown: set[str] = set()
     for r in pubs:
         p = r["result"]
-        out.append(f"- publish `{p.get('branch')}`: {p['action']}" + (f", PR #{p['pr']}" if p.get("pr") else ""))
-    for r in sonar:
+        reruns = sum(1 for x in pubs if x["result"].get("replay_key") == p.get("replay_key")) - 1
+        if p.get("replay_key") in shown:
+            continue
+        shown.add(p.get("replay_key"))
+        out.append(f"- PR #{p.get('pr', '-')} `{p.get('branch')}`: {p['action']}"
+                   + (f", {reruns} rerun(s) reused it" if reruns else ""))
+        out += _sonar_lines(by_key.pop(p.get("replay_key"), []))
+    for key, rs in sorted(by_key.items()):
+        out.append(f"- Sonar lane for replay key `{key}`")
+        out += _sonar_lines(rs)
+    return "\n".join(out) + "\n"
+
+
+def _sonar_lines(rs: list[dict[str, Any]]) -> list[str]:
+    out = []
+    for r in rs:
         res = r["result"]
         if r["status"] == "gate":
             out.append(f"  - round {res['round']}: head `{res['sha'][:12]}` → gate **{res['state']}**"
@@ -169,7 +213,7 @@ def render(records: list[dict[str, Any]]) -> str:
             out.append(f"  - fix round {res['round']} pushed `{res['sha'][:12]}` ({res['issues']} Sonar finding(s) sent to Tirion)")
         else:
             out.append(f"  - lane result: **{res['state']}** at head `{res['head_sha'][:12]}`")
-    return "\n".join(out) + "\n"
+    return out
 
 
 def write_report(records: list[dict[str, Any]], out: Path) -> Path:

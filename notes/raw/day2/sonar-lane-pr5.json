@@ -1,0 +1,55 @@
+{
+  "state": "pass",
+  "rounds": [
+    {
+      "round": 0,
+      "sha": "52a57f15120805ca37af6afb0be2622e8aa71908",
+      "gate": "fail",
+      "check_run_title": "Quality Gate failed",
+      "issues": [
+        {
+          "kind": "BUG",
+          "rule": "python:S1764",
+          "severity": "MAJOR",
+          "file": "examples/target_app/versions/c01_index_plain.py",
+          "line": 20,
+          "message": "Correct one of the identical sub-expressions on both sides of operator \"or\"."
+        }
+      ],
+      "verify": {
+        "ok": true,
+        "static": "safe",
+        "identical": true,
+        "schema_diff": 0,
+        "data_diff": 0,
+        "runs": [
+          {
+            "profile": "oltp",
+            "rc": 0,
+            "observed_ms": 0,
+            "max_wait_ms": 0.0
+          },
+          {
+            "profile": "longread",
+            "rc": 0,
+            "observed_ms": 0,
+            "max_wait_ms": 0.0
+          },
+          {
+            "profile": "idle",
+            "rc": 0,
+            "observed_ms": 0,
+            "max_wait_ms": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "sha": "6a3ff5910a18679710b7c3faecd6c3f8d134bd68",
+      "gate": "pass",
+      "check_run_title": "Quality Gate passed"
+    }
+  ],
+  "head_sha": "6a3ff5910a18679710b7c3faecd6c3f8d134bd68"
+}

@@ -190,3 +190,16 @@ def test_inputs_are_validated(tmp_path):
         S.GhChecks("o/r").check_run("--output=x")
     with pytest.raises(S.PublishError):
         S.SonarCloud("a b")
+
+
+def test_publish_crash_detection():
+    from lockdress_py.morning import publish_crashes
+    k = "publish|c03|key"
+    recs = [{"key": k, "status": "reconciled"}, {"key": k, "status": "pushed"}, {"key": k, "status": "reconciled"},
+            {"key": k, "status": "pr-created"},
+            {"key": k, "status": "done", "result": {"action": "created-pr", "branch": "b", "pr": 1, "replay_key": "key"}},
+            {"key": "publish|c05|k2", "status": "reconciled"}]
+    assert publish_crashes(recs) == [{"key": k, "last": "pushed", "recovered": True},
+                                     {"key": "publish|c05|k2", "last": "reconciled", "recovered": False}]
+    md = render(recs)
+    assert "publisher crash recovered" in md and "open publisher failure" in md

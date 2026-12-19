@@ -101,7 +101,9 @@ def _client(cfg: D.Config, alembic_dir: Path, db: str, d: Path, check_interval: 
 def _restart(cfg: D.Config, log: Path) -> tuple[int, list[str]]:
     log.write_text("")  # one log per restart: only this crash's recovery lines
     t0 = time.monotonic()
-    subprocess.run([*cfg.pg_ctl_cmd, "-l", str(log), "-w", "start"], check=True, capture_output=True)
+    # the restarted server outlives this run: it must not inherit run markers (LOCKDRESS_PLUG) or look like an orphan
+    env = {k: v for k, v in os.environ.items() if k != "LOCKDRESS_PLUG"}
+    subprocess.run([*cfg.pg_ctl_cmd, "-l", str(log), "-w", "start"], check=True, capture_output=True, env=env)
     ms = round((time.monotonic() - t0) * 1000)
     lines = [ln.split("LOG:", 1)[-1].strip() for ln in log.read_text(errors="ignore").splitlines()
              if re.search(r"was interrupted|redo starts|redo done|ready to accept|not properly shut down", ln)]

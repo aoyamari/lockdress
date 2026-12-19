@@ -1,0 +1,57 @@
+{
+  "killed_at_step": "night|entry|c03_fk_validate|1m|tirion|i2",
+  "killed_after_s": 650.4,
+  "rerun_rc": 0,
+  "left_after_kill": {
+    "clones": [
+      "ldnight_load_longread"
+    ],
+    "processes": []
+  },
+  "orphans_at_end": {
+    "clones": [],
+    "processes": []
+  },
+  "repeated_completed_steps": [],
+  "interrupted_then_rerun": [
+    "night|entry|c03_fk_validate|1m|tirion|i2"
+  ],
+  "skipped_reinvocations": 0,
+  "keys_done": 25,
+  "wall_s": 1064.8,
+  "step_seconds": {
+    "night|crash|c01_index_plain|1m|tirion": 26.2,
+    "night|entry|c01_index_plain|1m|tirion|i1": 55.3,
+    "night|entry|c01_index_plain|1m|tirion|i2": 57.3,
+    "night|entry|c02_unique_index_sql|1m|tirion|i1": 50.0,
+    "night|entry|c02_unique_index_sql|1m|tirion|i2": 50.0,
+    "night|entry|c03_fk_validate|1m|tirion|i1": 55.6,
+    "night|entry|c03_fk_validate|1m|tirion|i2": 57.5,
+    "night|entry|c04_check_validate|1m|tirion|i1": 57.1,
+    "night|entry|c04_check_validate|1m|tirion|i2": 57.1,
+    "night|entry|c05_set_not_null|1m|tirion|i1": 56.8,
+    "night|entry|c05_set_not_null|1m|tirion|i2": 57.3,
+    "night|entry|c06_set_not_null_sql|1m|tirion|i1": 55.0,
+    "night|entry|c06_set_not_null_sql|1m|tirion|i2": 56.5,
+    "night|entry|c07_alter_type|1m|tirion|i1": 27.1,
+    "night|entry|c07_alter_type|1m|tirion|i2": 28.4,
+    "night|entry|c08_volatile_default|1m|tirion|i1": 36.1,
+    "night|entry|c08_volatile_default|1m|tirion|i2": 37.4,
+    "night|entry|c09_backfill_update|1m|tirion|i1": 39.5,
+    "night|entry|c09_backfill_update|1m|tirion|i2": 41.7,
+    "night|entry|c10_safe_cic|1m|tirion|i1": 24.1,
+    "night|entry|c10_safe_cic|1m|tirion|i2": 23.9,
+    "night|entry|c11_safe_nullable_column|1m|tirion|i1": 22.5,
+    "night|entry|c11_safe_nullable_column|1m|tirion|i2": 25.2,
+    "night|entry|c12_safe_index_new_table|1m|tirion|i1": 18.4,
+    "night|entry|c12_safe_index_new_table|1m|tirion|i2": 18.5
+  },
+  "calibration": {
+    "entries_per_iteration": 24,
+    "iteration_work_s": 1008.3,
+    "crash_step_s": 26.2,
+    "iterations_for_6_5h": 23,
+    "work_s_at_that_count": 23217.1
+  },
+  "morning_report": "/root/lockdress/runs/2026-12-19-dry2/morning-report.md"
+}

@@ -1,0 +1,71 @@
+{
+  "checks": {
+    "killed_mid_step": "c03_fk_validate|100k|oltp|load",
+    "kill_left_clones_before_rerun": [
+      "ldplug_c03_fk_validate_oltp"
+    ],
+    "kill_left_processes_after_1.5s": [],
+    "sweep_at_restart_dropped": [
+      "ldplug_c03_fk_validate_oltp"
+    ],
+    "repeated_completed_steps": [],
+    "interrupted_then_rerun": [
+      "c03_fk_validate|100k|oltp|load"
+    ],
+    "skipped_reinvocations": 0,
+    "orphan_clones": [],
+    "orphan_processes": [],
+    "orphan_backends": [],
+    "keys_done": [
+      8,
+      8
+    ],
+    "stable_equal_to_ref": true,
+    "ref_seconds": 21.8,
+    "verdict": "PASS"
+  },
+  "ref_stable": {
+    "c01_index_plain|100k|oltp": {
+      "static": "rewrite",
+      "load_rc": 0,
+      "rewritten": [],
+      "correct_rc": 0,
+      "schema_sha": "9868d5fff9c7a3a2622c5aa95f528d042d2cac670e62fdc007a00c6a0e7e140a",
+      "data_sha": "051c9a321cc23689ebefd5862c1ecb2dddefb910b267c6e385136e8163fcad22",
+      "version": "c01",
+      "invalid_after": []
+    },
+    "c03_fk_validate|100k|oltp": {
+      "static": "rewrite",
+      "load_rc": 0,
+      "rewritten": [],
+      "correct_rc": 0,
+      "schema_sha": "7f21193ac3711f90fb8302da58130feade32cc5e1499f1caf0ed476b5155714c",
+      "data_sha": "051c9a321cc23689ebefd5862c1ecb2dddefb910b267c6e385136e8163fcad22",
+      "version": "c03",
+      "invalid_after": []
+    }
+  },
+  "kill_stable": {
+    "c01_index_plain|100k|oltp": {
+      "static": "rewrite",
+      "load_rc": 0,
+      "rewritten": [],
+      "correct_rc": 0,
+      "schema_sha": "9868d5fff9c7a3a2622c5aa95f528d042d2cac670e62fdc007a00c6a0e7e140a",
+      "data_sha": "051c9a321cc23689ebefd5862c1ecb2dddefb910b267c6e385136e8163fcad22",
+      "version": "c01",
+      "invalid_after": []
+    },
+    "c03_fk_validate|100k|oltp": {
+      "static": "rewrite",
+      "load_rc": 0,
+      "rewritten": [],
+      "correct_rc": 0,
+      "schema_sha": "7f21193ac3711f90fb8302da58130feade32cc5e1499f1caf0ed476b5155714c",
+      "data_sha": "051c9a321cc23689ebefd5862c1ecb2dddefb910b267c6e385136e8163fcad22",
+      "version": "c03",
+      "invalid_after": []
+    }
+  }
+}
