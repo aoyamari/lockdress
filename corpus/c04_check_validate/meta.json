@@ -1,0 +1,6 @@
+{
+  "slug": "c04_check_validate",
+  "class": "rewrite",
+  "pattern": "add-constraint",
+  "why": "ADD CHECK scans orders under ACCESS EXCLUSIVE"
+}

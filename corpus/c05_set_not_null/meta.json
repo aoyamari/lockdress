@@ -1,0 +1,6 @@
+{
+  "slug": "c05_set_not_null",
+  "class": "rewrite",
+  "pattern": "set-not-null",
+  "why": "SET NOT NULL scans orders under ACCESS EXCLUSIVE"
+}

@@ -1,0 +1,6 @@
+{
+  "slug": "c06_set_not_null_sql",
+  "class": "rewrite",
+  "pattern": "set-not-null",
+  "why": "raw SET NOT NULL scans customers under ACCESS EXCLUSIVE"
+}

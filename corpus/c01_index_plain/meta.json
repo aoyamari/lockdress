@@ -1,0 +1,6 @@
+{
+  "slug": "c01_index_plain",
+  "class": "rewrite",
+  "pattern": "create-index",
+  "why": "op.create_index takes SHARE on orders for the whole build: writes stall"
+}

@@ -1,0 +1,6 @@
+{
+  "slug": "c07_alter_type",
+  "class": "needs-human",
+  "pattern": "alter-column-type",
+  "why": "int -> bigint rewrites the whole table under ACCESS EXCLUSIVE; a safe path is a new column + backfill + swap, a product decision"
+}

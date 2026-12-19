@@ -1,0 +1,6 @@
+{
+  "slug": "c11_safe_nullable_column",
+  "class": "safe",
+  "pattern": "add-column",
+  "why": "nullable column without default is a catalog-only change (brief ACCESS EXCLUSIVE, no rewrite)"
+}

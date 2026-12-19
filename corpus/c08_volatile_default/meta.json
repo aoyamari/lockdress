@@ -1,0 +1,6 @@
+{
+  "slug": "c08_volatile_default",
+  "class": "needs-human",
+  "pattern": "volatile-default",
+  "why": "a volatile default (gen_random_uuid) forces a full table rewrite to fill every existing row"
+}

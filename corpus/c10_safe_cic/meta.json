@@ -1,0 +1,6 @@
+{
+  "slug": "c10_safe_cic",
+  "class": "safe",
+  "pattern": "create-index",
+  "why": "already CONCURRENTLY inside autocommit_block"
+}

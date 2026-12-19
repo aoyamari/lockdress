@@ -1,0 +1,6 @@
+{
+  "slug": "c03_fk_validate",
+  "class": "rewrite",
+  "pattern": "add-constraint",
+  "why": "ADD FOREIGN KEY validates every row while holding SHARE ROW EXCLUSIVE on orders and customers"
+}

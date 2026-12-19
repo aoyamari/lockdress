@@ -1,0 +1,6 @@
+{
+  "slug": "c09_backfill_update",
+  "class": "needs-human",
+  "pattern": "backfill",
+  "why": "one UPDATE over every row holds row locks on all of orders until commit: OLTP updates queue behind it"
+}

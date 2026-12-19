@@ -1,0 +1,6 @@
+{
+  "slug": "c12_safe_index_new_table",
+  "class": "safe",
+  "pattern": "create-index",
+  "why": "static false positive: plain index on a table created in the same migration, so no traffic can be blocked (squawk baseline candidate)"
+}

@@ -1,0 +1,6 @@
+{
+  "slug": "c02_unique_index_sql",
+  "class": "rewrite",
+  "pattern": "create-index",
+  "why": "raw CREATE UNIQUE INDEX blocks writes to customers during the build"
+}
