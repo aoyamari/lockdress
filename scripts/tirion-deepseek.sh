@@ -2,10 +2,14 @@
 # Gate 3a runner: headless Tirion -> DeepSeek V4.1 Flash via Surplus Intelligence (OpenAI-compatible chat API), clean env.
 # Only DEEPSEEK_API_KEY is loaded (from ~/.config/night-shift/deepseek.env, never printed); no GITHUB_TOKEN/SONAR_TOKEN.
 # Usage: scripts/tirion-deepseek.sh <corpus slug> [model]     -> corpus/<slug>/tirion_rewrite.py + runs/tirion/<slug>.jsonl
+# Overnight candidates (never touch corpus/): LOCKDRESS_TIRION_OUT=<candidate.py> LOCKDRESS_TIRION_LOGDIR=<dir>
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; slug="$1"; model="${2:-${DEEPSEEK_MODEL:-deepseek-v4.1-flash-1214}}"
+case "$slug" in *[!a-z0-9_]*|"") echo "bad slug" >&2; exit 2;; esac
 ENVF="$HOME/.config/night-shift/deepseek.env"
-ws="$ROOT/runs/tirion/ws-$slug"; rm -rf "$ws"; mkdir -p "$ws" "$ROOT/runs/tirion/fakehome"
+out="${LOCKDRESS_TIRION_OUT:-$ROOT/corpus/$slug/tirion_rewrite.py}"
+logdir="${LOCKDRESS_TIRION_LOGDIR:-$ROOT/runs/tirion}"
+ws="$logdir/ws-$slug"; rm -rf "$ws"; mkdir -p "$ws" "$ROOT/runs/tirion/fakehome" "$(dirname "$out")"
 cp "$ROOT/corpus/$slug/migration.py" "$ws/migration.py"
 ( cd "$ws" && git init -q && git add migration.py && git -c user.email=x@x -c user.name=x commit -qm base )
 PROMPT="Rewrite migration.py (an Alembic migration for Postgres 16) so it does not block application traffic, keeping the
@@ -25,8 +29,8 @@ env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$ROOT/runs/tirion/fakehome" LANG=
   timeout 330 /root/night-shift-stage0/bin/tirion --build-provider-profile openai_compatible --build-base-model "$model" \
     --access workspace --prompt-permission-mode fail-on-ask --shell-sandbox required --no-subagents --no-memory-auto-save \
     --timeout 300 --max-model-requests 12 --format jsonl -p "$PROMPT" \
-    > "$ROOT/runs/tirion/$slug.jsonl" 2> "$ROOT/runs/tirion/$slug.err" || true
-outcome=$(grep -o '"type":"run_outcome","data":{"outcome":{"status":"[a-z_]*"' "$ROOT/runs/tirion/$slug.jsonl" | grep -o '[a-z_]*"$' | tr -d '"' || true)
+    > "$logdir/$slug.jsonl" 2> "$logdir/$slug.err" || true
+outcome=$(grep -o '"type":"run_outcome","data":{"outcome":{"status":"[a-z_]*"' "$logdir/$slug.jsonl" | grep -o '[a-z_]*"$' | tr -d '"' || true)
 echo "run_outcome=${outcome:-none}"
 git -C "$ws" diff --stat
-if ! git -C "$ws" diff --quiet; then cp "$ws/migration.py" "$ROOT/corpus/$slug/tirion_rewrite.py"; echo "wrote corpus/$slug/tirion_rewrite.py"; fi
+if ! git -C "$ws" diff --quiet; then cp "$ws/migration.py" "$out"; echo "wrote ${out#"$ROOT"/}"; fi

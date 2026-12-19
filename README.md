@@ -2,18 +2,49 @@
 
 Overnight Postgres migration dress-rehearsal and lock/crash prover. Engine target v1: Alembic (Python).
 
-Status: Day 2 build (Night Shift hackathon). See `notes/DAY2-REPORT.md`, `notes/DAY1-REPORT.md`, `notes/SPIKE-REPORT.md`.
+Status: Day 2 build + pre-night hardening (Night Shift hackathon). See `notes/PRE-NIGHT-READY.md`,
+`notes/DAY2-REPORT.md`, `notes/DAY1-REPORT.md`, `notes/SPIKE-REPORT.md`.
 
-## For judges: one command
+## For judges: one command (tested path first)
+
+**Tested:** `scripts/judge-run.sh` passed from scratch on the build VPS in **54 s**
+([`notes/raw/day2/plug-test-judge-run.json`](notes/raw/day2/plug-test-judge-run.json)). Needs Postgres 16 server
+binaries, python3 >= 3.11, node >= 22.18:
 
 ```sh
-docker build -f docker/Dockerfile -t lockdress . && docker run --rm lockdress        # make plug-test
-docker run --rm lockdress test                                                         # pytest + npm test
+LOCKDRESS_PG_BIN=/usr/lib/postgresql/16/bin scripts/judge-run.sh          # plug-test: Omega pipeline, kill -9 mid step, resume, audit
+LOCKDRESS_PG_BIN=/usr/lib/postgresql/16/bin scripts/judge-run.sh test     # pytest + npm test
 ```
 
-Without Docker (Postgres 16 server binaries, python3 >= 3.11, node >= 22.18):
-`LOCKDRESS_PG_BIN=/usr/lib/postgresql/16/bin scripts/judge-run.sh` creates a throwaway scram-auth cluster under
-`runs/judge/`, installs deps, seeds the 100k template and runs `make plug-test` (kill -9 mid step, resume, audit).
+It creates a throwaway scram-auth cluster under `runs/judge/` (random password in a 0600 file), installs deps, seeds the
+100k template and runs the chosen target. Use `PGPORT=55433` if 55432 is taken.
+
+**Docker (included, not yet built):** `docker/Dockerfile` runs exactly `scripts/judge-run.sh`, but the build VPS has no
+Docker, so the image has **never been built or run**. Treat it as a convenience, not as tested:
+
+```sh
+docker build -f docker/Dockerfile -t lockdress . && docker run --rm lockdress        # untested
+```
+
+## Honest notes
+
+- **`orchestrator/*.mjs` sit outside `sonar.sources`** (Sonar scans `src`, `lockdress_py`, `examples`). The orchestrators
+  are thin Omega wiring; their behavior is proven by running them: `make plug-test` (kill -9 mid step, resume, audit),
+  the overnight drill (`scripts/night_drill.py`, kill -9 + resume, 0 completed steps repeated) and the pre-night smoke
+  run with `scripts/verify-run.py`. Their logic (ledger, heartbeat, verify, Tirion step, deadline) lives in Python under
+  `lockdress_py/`, which is scanned and unit tested.
+- **`pgbench -d` means `--debug`**, not "database". Day 2 passed it by mistake; at 1M rows that wrote ~10 MB of debug log
+  per run (±33 GB over a night). Fixed in `3f301a6`.
+- **PR #1** is the Day 0 spike PR with an intentional code smell, kept open on purpose as evidence that the Sonar gate
+  goes red (its CI job is green while the Sonar check-run is red). It will not be merged.
+- **PR #5 is a control / mutation test**, not an organic bug: Tirion's real rewrites (PR #2–#4) were already clean, so
+  one Sonar-detectable defect (python:S1764) was seeded on purpose to prove the red → Tirion fix → green loop.
+  The **organic** red → green on `main` is real: `68a61bd` turned the `main` gate red (pythonsecurity:S8705, python:S3516)
+  and `5b49c53` fixed both in code (none accepted):
+  [68a61bd](https://github.com/aoyamari/lockdress/commit/68a61bd) → [5b49c53](https://github.com/aoyamari/lockdress/commit/5b49c53).
+- **Merge gate, positive case:** PR #2 (Tirion rewrite of c01) was merged into `main` only after its
+  `SonarCloud Code Analysis` check-run on head `cb8574b` read `success` / Quality Gate passed
+  ([`notes/raw/pre-night/pr2-gate-before-merge.json`](notes/raw/pre-night/pr2-gate-before-merge.json)). PR #3–#5 stay open as evidence.
 
 ## Quick start (local Postgres 16 on 55432)
 
@@ -78,10 +109,32 @@ load runs) → fast-forward push → wait for the new head's check-run. At most 
 
 ## Overnight run and morning report
 
-`node orchestrator/night.mjs --name 2026-12-19 --iterations N` runs every corpus entry (× N) plus a crash rehearsal
-as Omega steps over the fsync ledger; rerun with the same name after a kill -9 to resume. The last step writes
-`runs/<name>/morning-report.md`, rendered from the ledger alone: "What went wrong overnight" first, then the
-per-migration table, crash recovery and the Sonar PR gate per head SHA (`lockdress morning-report` re-renders it).
+```sh
+LOCKDRESS_NIGHT_DEADLINE_EPOCH=$(( $(date +%s) + 23400 )) \
+  scripts/run-night-supervised.sh --name 2026-12-20 --iterations 60 --scale 1m --heartbeat-branch night/2026-12-20
+```
+
+`orchestrator/night.mjs` runs, per iteration, every corpus entry, one fresh **Tirion rewrite** (rotating c01..c06,
+written to `runs/<name>/tirion/i<N>/<slug>.py`, never over `corpus/`; diagnosed as identical to the accepted rewrite or
+different → two-clone + 3-profile verifier; an API failure is recorded as `tirion_unavailable` and the night goes on),
+then a **heartbeat** that commits `runs/<name>/{ledger,events}.jsonl` to the branch `night/<name>` with git plumbing and
+pushes it (never forced, the checked-out branch is untouched; a failed push is an event, the next heartbeat catches up).
+Iteration 1 also runs a crash rehearsal (`injected_crash: true` in `events.jsonl`). Every step is an Omega step over the
+fsync ledger: rerun with the same name to resume.
+
+- **Deadline:** past `LOCKDRESS_NIGHT_DEADLINE_EPOCH`, the remaining entry/Tirion steps record `{"skipped": "deadline"}`
+  in the ledger, so the morning report, `verify-run` and the final heartbeat still run and the workflow ends `succeeded`.
+- **Supervisor:** `scripts/run-night-supervised.sh` detaches with `setsid` and resumes after a non-zero exit (max 5
+  restarts, 15 s apart; restarts Postgres first if it stopped answering).
+- **Provenance:** the `start` event records `git rev-parse HEAD` and the sha256 of every `corpus/*/*.py`; each step
+  event records `ms` and `disk_free_gb`.
+- **Verify:** `python scripts/verify-run.py runs/<name>` writes `verify.json`: wall clock, busy ratio
+  (sum of step time / wall, target ≥ 95%), largest gap between steps (< 120 s), unique steps, duplicate `done` keys
+  (must be 0), no sleep/timer in `orchestrator/` or `lockdress_py/night.py`, Tirion cost, heartbeats.
+- **Morning report:** `runs/<name>/morning-report.md`, rendered from the ledger alone: "What went wrong overnight" first,
+  then the per-migration table, Tirion in the loop, crash recovery and the Sonar PR gate per head SHA.
+- **Evidence in git:** `scripts/commit-run-summary.sh <name>` force-adds only
+  `runs/<name>/{ledger.jsonl,events.jsonl,morning-report.md,night.json,verify.json}` (never the heavy `i<N>/` folders).
 
 ## Durable pipeline (Omega)
 

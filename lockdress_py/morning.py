@@ -62,7 +62,7 @@ def _entries(records: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
     by: dict[str, list[dict[str, Any]]] = defaultdict(list)
     seen = set()
     for r in _done(records, "night|entry|"):
-        if r["key"] in seen:
+        if r["key"] in seen or "skipped" in r["result"]:
             continue
         seen.add(r["key"])
         by[r["result"]["slug"]].append(r["result"])
@@ -78,6 +78,37 @@ def _range(runs: list[dict[str, Any]], f) -> str:
         return "-"
     vals = sorted(f(r) for r in runs)
     return f"{vals[0]:g}" if vals[0] == vals[-1] else f"{vals[0]:g}–{vals[-1]:g}"
+
+
+def _tirion(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seen: set[str] = set()
+    out = []
+    for r in _done(records, "night|tirion|"):
+        if r["key"] not in seen and "skipped" not in r["result"]:
+            seen.add(r["key"])
+            out.append(r["result"])
+    return sorted(out, key=lambda t: (t.get("iteration", 0), t["slug"]))
+
+
+def deadline_skips(records: list[dict[str, Any]]) -> int:
+    return len({r["key"] for r in records if r["status"] == "done" and r["result"].get("skipped") == "deadline"})
+
+
+def tirion_lines(records: list[dict[str, Any]]) -> list[str]:
+    ts = _tirion(records)
+    if not ts:
+        return ["- no Tirion step in this ledger"]
+    out = ["| iteration | migration | outcome | tokens in / out | est. USD | diagnose | verifier |",
+           "|---|---|---|---|---|---|---|"]
+    for t in ts:
+        v = t.get("verify")
+        ver = "-" if not v else ("ok" if v.get("ok") else f"**rejected** {v.get('error', '')}".strip())
+        out.append(f"| {t['iteration']} | {t['slug']} | {t.get('status')} ({t.get('outcome')}) | "
+                   f"{t.get('input_tokens') or 0} / {t.get('output_tokens') or 0} | {t.get('est_usd') or 0:.4f} | "
+                   f"{t.get('diagnose') or '-'} | {ver} |")
+    out.append(f"- total est. cost ${sum(t.get('est_usd') or 0 for t in ts):.4f} over {len(ts)} Tirion run(s); "
+               "candidates live in runs/<name>/tirion/, corpus/ is never overwritten")
+    return out
 
 
 def migration_outcome(es: list[dict[str, Any]]) -> str:
@@ -122,6 +153,12 @@ def went_wrong(records: list[dict[str, Any]], entries: dict[str, list[dict[str, 
                 out.append(f"'safe' migration blocked traffic: `{slug}` iteration {it}: " + "; ".join(e["notes"]))
         if es and "missed" in (es[0].get("squawk_vs_runtime") or ""):
             out.append(f"static linter blind spot: squawk passes `{slug}` but the rehearsal measured blocking")
+    for t in _tirion(records):
+        if t.get("status") == "tirion_unavailable":
+            out.append(f"Tirion unavailable in iteration {t['iteration']} (`{t['slug']}`): "
+                       f"{t.get('error') or 'outcome ' + str(t.get('outcome'))}; the night went on")
+        elif (t.get("verify") or {}).get("ok") is False:
+            out.append(f"fresh Tirion rewrite rejected by Verifier: `{t['slug']}` iteration {t['iteration']}")
     for r in _done(records, "night|crash|"):
         res = r["result"]
         for c in res["crashes"]:
@@ -162,6 +199,8 @@ def render(records: list[dict[str, Any]]) -> str:
                    f"{_range(o, C._observed)} / {_range(o, lambda r: r['load']['max_wait_ms'])} | "
                    f"{_range(rw, C._observed)} / {_range(rw, lambda r: r['load']['max_wait_ms'])} | {ver} | "
                    f"{C._squawk_cell(sq)} | {es[0].get('squawk_vs_runtime', 'n/a')} |")
+    out += ["", "## Tirion in the loop (fresh rewrite per iteration)", ""] + tirion_lines(records)
+    out.append(f"- deadline: {deadline_skips(records)} step(s) skipped after LOCKDRESS_NIGHT_DEADLINE_EPOCH")
     crashes = _done(records, "night|crash|")
     out += ["", "## Crash recovery", ""]
     if not crashes:
