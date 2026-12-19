@@ -88,7 +88,8 @@ def sweep() -> list[str]:
     return gone
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> None:
+    """Prints one JSON line per step; step failures raise (non-zero exit), findings are data in the ledger."""
     D.set_pdeathsig()
     ap = argparse.ArgumentParser(prog="lockdress.night")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -114,12 +115,12 @@ def main(argv: list[str] | None = None) -> int:
     from .paths import safe_path
     if args.cmd == "sweep":
         print(json.dumps({"swept_clones": sweep()}))
-        return 0
+        return
     led, out = Ledger(safe_path(args.ledger)), safe_path(args.out)
     if args.cmd == "report":
         from .morning import write_report
         print(json.dumps({"report": str(write_report(led.records(), out))}))
-        return 0
+        return
     corpus_dir = safe_path(args.corpus)
     if args.cmd == "entry":
         prof = [p for p in args.profiles.split(",") if p]
@@ -130,8 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         res = do_crash(led, out, corpus_dir, args.slug, args.scale, args.rewrites,
                        [m for m in args.modes.split(",") if m], _checked_cmd(shlex.split(args.pg_ctl)))
     print(json.dumps(res))
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

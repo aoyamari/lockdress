@@ -12,6 +12,7 @@ Anything else ends in `needs-human`.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -21,7 +22,7 @@ from typing import Any, Callable, Protocol
 
 from .db import ROOT
 from .ledger import Ledger
-from .publisher import GH, GIT, PublishError, git
+from .publisher import GH, PublishError, blob_at, git
 
 CHECK_NAME = "SonarCloud Code Analysis"
 MAX_ROUNDS = 2
@@ -37,8 +38,15 @@ class Sonar(Protocol):
     def pr_issues(self, number: int) -> list[dict[str, Any]]: ...
 
 
+SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+REPO_RE = re.compile(r"^[\w.-]+/[\w.-]+$")
+PROJECT_RE = re.compile(r"^[\w.:-]+$")
+
+
 class GhChecks:
     def __init__(self, repo: str, check_name: str = CHECK_NAME):
+        if not REPO_RE.match(repo):
+            raise PublishError(f"bad repo {repo!r}")
         self.repo, self.check_name = repo, check_name
 
     def _api(self, path: str) -> Any:
@@ -48,6 +56,8 @@ class GhChecks:
         return json.loads(p.stdout)
 
     def check_run(self, sha: str) -> dict[str, Any] | None:
+        if not SHA_RE.match(sha):
+            raise PublishError(f"bad sha {sha!r}")
         runs = self._api(f"repos/{self.repo}/commits/{sha}/check-runs?per_page=100")["check_runs"]
         mine = [r for r in runs if r["name"] == self.check_name and r["head_sha"] == sha]
         if not mine:
@@ -64,6 +74,8 @@ class SonarCloud:
     """SonarCloud Web API through scripts/sq.sh (token stays in its env file, never in argv or logs)."""
 
     def __init__(self, project: str, sq: Path = ROOT / "scripts" / "sq.sh"):
+        if not PROJECT_RE.match(project):
+            raise PublishError(f"bad project key {project!r}")
         self.project, self.sq = project, sq
 
     def get(self, path: str) -> Any:
@@ -131,7 +143,7 @@ def push_fix(repo: Path, branch: str, target: str, fixed: Path, message: str, re
     try:
         git(repo, "worktree", "add", "--detach", str(wt), tip)
         shutil.copyfile(fixed, wt / target)
-        git(wt, "add", target)
+        git(wt, "add", "-A")  # the throwaway worktree holds only this change
         if not git(wt, "status", "--porcelain"):
             raise PublishError("fixer produced no change")
         env = {"GIT_AUTHOR_NAME": "lockdress", "GIT_AUTHOR_EMAIL": "lockdress@users.noreply.github.com",
@@ -175,8 +187,7 @@ def run_lane(repo: Path, checks: Checks, sonar: Sonar, ledger: Ledger, number: i
         cur = work / f"round{rnd + 1}_in.py"
         git(repo, "fetch", "-q", remote, f"refs/heads/{branch}")
         cur.parent.mkdir(parents=True, exist_ok=True)
-        cur.write_bytes(subprocess.run([GIT, "-C", str(repo), "show", f"FETCH_HEAD:{target}"], capture_output=True,
-                                       timeout=60, check=True).stdout)
+        cur.write_bytes(blob_at(repo, git(repo, "rev-parse", "FETCH_HEAD"), target))
         out = work / f"round{rnd + 1}_out.py"
         if not fixer(cur, issues_prompt(issues, target), out):
             rec["stop"] = "fixer produced no patch"

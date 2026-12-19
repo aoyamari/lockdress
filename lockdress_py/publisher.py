@@ -29,6 +29,7 @@ from . import report as rpt
 from .ledger import Ledger
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9_]{0,62}$")
+REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_./-]{0,200}$")
 CRASH_ENV = "LOCKDRESS_PUBLISH_CRASH_AT"  # test hook: kill -9 ourselves right after the named step
 
 
@@ -56,6 +57,17 @@ def git(repo: Path, *args: str, env: dict[str, str] | None = None, check: bool =
 def _crash_point(name: str) -> None:
     if os.environ.get(CRASH_ENV) == name:
         os.kill(os.getpid(), signal.SIGKILL)
+
+
+def blob_at(repo: Path, rev: str, path: str) -> bytes:
+    """Bytes of `rev:path` (b"" when absent). The object name goes through stdin, never argv."""
+    p = subprocess.run([GIT, "-C", str(repo), "cat-file", "--batch"], input=f"{rev}:{path}\n".encode(),
+                       capture_output=True, timeout=60, check=False)
+    header, _, rest = p.stdout.partition(b"\n")
+    if p.returncode != 0 or header.endswith(b" missing") or not header:
+        return b""
+    size = int(header.split()[2])
+    return rest[:size]
 
 
 def replay_key(slug: str, base_sha: str, original: bytes, rewrite: bytes) -> str:
@@ -176,11 +188,12 @@ def make_plan(repo: Path, entry: dict[str, Any], rewrite: Path, target_path: str
     slug = entry["slug"]
     if not entry.get("ok") or C.outcome(entry) != "rewritten+verified":
         raise PublishError(f"{slug}: not publishable (outcome {C.outcome(entry)}, ok={entry.get('ok')})")
-    if target_path.startswith("/") or ".." in Path(target_path).parts:
+    if not REF_RE.match(target_path) or ".." in Path(target_path).parts:
         raise PublishError(f"bad target path {target_path!r}")
-    base_sha = git(repo, "rev-parse", f"{base_ref}^{{commit}}")
-    original = subprocess.run([GIT, "-C", str(repo), "show", f"{base_sha}:{target_path}"], capture_output=True,
-                              timeout=60, check=False).stdout
+    if not REF_RE.match(base_ref):
+        raise PublishError(f"bad base ref {base_ref!r}")
+    base_sha = git(repo, "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{commit}}")
+    original = blob_at(repo, base_sha, target_path)
     rw_bytes = rewrite.read_bytes()
     k = replay_key(slug, base_sha, original, rw_bytes)
     br = branch_name(slug, base_sha)
@@ -208,7 +221,7 @@ def build_commit(repo: Path, plan: Plan, rewrite: Path) -> str:
         dest = wt / plan.target_path
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(rewrite, dest)
-        git(wt, "add", plan.target_path)
+        git(wt, "add", "-A")  # the throwaway worktree holds only this change
         git(wt, "commit", "--no-verify", "--no-gpg-sign", "-q", "-m", plan.message, env=_commit_env(repo, plan.base_sha))
         return git(wt, "rev-parse", "HEAD")
     finally:

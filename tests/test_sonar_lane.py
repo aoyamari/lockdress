@@ -181,3 +181,12 @@ def test_morning_report_from_ledger(tmp_path):
     assert "| c01_index_plain | rewritten+verified | 2 + 2 | 6000–8000 / 800–900 | 0 / 0 | 0 diff |" in md
     assert "client-check" in md and md == render(night_records())  # deterministic
     assert render([]).count("nothing: no failed step") == 1
+
+
+def test_inputs_are_validated(tmp_path):
+    with pytest.raises(S.PublishError):
+        S.GhChecks("--evil")
+    with pytest.raises(S.PublishError):
+        S.GhChecks("o/r").check_run("--output=x")
+    with pytest.raises(S.PublishError):
+        S.SonarCloud("a b")

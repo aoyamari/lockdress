@@ -173,3 +173,12 @@ def test_cli_publish_wiring(repos, monkeypatch):
 def test_gh_forge_rejects_bad_repo():
     with pytest.raises(P.PublishError):
         P.GhForge("not a repo")
+
+
+def test_blob_at_and_bad_base(repos):
+    work, _, _ = repos
+    head = g(work, "rev-parse", "HEAD")
+    assert P.blob_at(work, head, TARGET).startswith(b'"""')
+    assert P.blob_at(work, head, "nope.py") == b""
+    with pytest.raises(P.PublishError, match="bad base"):
+        P.make_plan(work, entry(), ROOT / "corpus/c01_index_plain/reference_rewrite.py", TARGET, base_ref="--upload-pack=x")

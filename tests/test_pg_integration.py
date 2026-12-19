@@ -138,13 +138,13 @@ def test_night_steps_lane_verifier_and_morning_report(cfg, tmp_path):
     led, out = tmp_path / "ledger.jsonl", tmp_path / "night"
     rw = "reference" if not (ROOT / "corpus/c01_index_plain/tirion_rewrite.py").exists() else "tirion"
     common = ["--ledger", str(led), "--out", str(out), "--scale", "100k", "--rewrites", rw, "--slug", "c01_index_plain"]
-    assert N.main(["entry", *common, "--profiles", "oltp"]) == 0
+    assert N.main(["entry", *common, "--profiles", "oltp"]) is None
     assert N.do_entry(Ledger(led), out, ROOT / "corpus", "c01_index_plain", 1, "100k", ["oltp"], rw)["ran"] is False
-    assert N.main(["crash", *common, "--modes", "client-check"]) == 0
+    assert N.main(["crash", *common, "--modes", "client-check"]) is None
     crash = [r for r in Ledger(led).records() if r["key"].startswith("night|crash|") and r["status"] == "done"][0]
     assert crash["result"]["verdict"] == "PASS" and crash["result"]["crashes"][0]["converged"]
-    assert N.main(["sweep"]) == 0 and not [c for c in D.list_clones(cfg) if c.startswith("ldnight")]
-    assert N.main(["report", "--ledger", str(led), "--out", str(out)]) == 0
+    assert N.main(["sweep"]) is None and not [c for c in D.list_clones(cfg) if c.startswith("ldnight")]
+    assert N.main(["report", "--ledger", str(led), "--out", str(out)]) is None
     md = (out / "morning-report.md").read_text()
     assert "| c01_index_plain | rewritten+verified |" in md and "client-check" in md
     assert cli.main(["morning-report", "--ledger", str(led), "--out", str(tmp_path / "m")]) == 0
