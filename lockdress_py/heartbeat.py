@@ -4,20 +4,24 @@ Pure git plumbing (hash-object, mktree, commit-tree, update-ref): the index and 
 checked-out branch are never touched, so `main` stays clean while the night runs. The branch only ever moves
 forward (each commit's parent is the previous heartbeat); there is no force push. A failed push is data, not an
 error: the local commit stays and the next heartbeat pushes it along with its own.
+
+Values that come from the command line (branch, run name, label) never reach git's argv: refs and the commit
+message go through stdin (cat-file --batch-check, hash-object -t commit, update-ref --stdin), the push/fetch refspec
+through GIT_CONFIG_* environment entries, and the remote is always `origin`.
 """
 from __future__ import annotations
 
 import os
 import re
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
 BRANCH_RE = re.compile(r"^night/[A-Za-z0-9][\w.-]*$")
 NAME_RE = re.compile(r"^[A-Za-z0-9][\w.-]*$")
 SUMMARY_FILES = ("ledger.jsonl", "events.jsonl", "morning-report.md", "night.json", "verify.json")
-IDENTITY = {"GIT_AUTHOR_NAME": "lockdress-night", "GIT_AUTHOR_EMAIL": "lockdress-night@users.noreply.github.com",
-            "GIT_COMMITTER_NAME": "lockdress-night", "GIT_COMMITTER_EMAIL": "lockdress-night@users.noreply.github.com"}
+IDENTITY = "lockdress-night <lockdress-night@users.noreply.github.com>"
 
 
 class HeartbeatError(RuntimeError):
@@ -53,13 +57,26 @@ def build_tree(repo: Path, name: str, run_dir: Path, files: tuple[str, ...] = SU
     return _mktree(repo, [("040000", "tree", runs, "runs")]), [b[3] for b in blobs]
 
 
+REMOTE = "origin"
+
+
 def _local_tip(repo: Path, ref: str) -> str | None:
-    p = _git(repo, ["rev-parse", "--verify", "-q", f"{ref}^{{commit}}"], check=False)
-    return p.stdout.decode().strip() or None
+    p = _git(repo, ["cat-file", "--batch-check"], f"{ref}^{{commit}}\n".encode(), check=False)
+    head = p.stdout.decode().split()
+    return head[0] if len(head) == 3 and head[1] == "commit" else None
 
 
-def heartbeat(repo: Path, branch: str, name: str, run_dir: Path, label: str, remote: str = "origin",
-              push: bool = True) -> dict[str, Any]:
+def _tree_of(repo: Path, commit: str) -> str | None:
+    p = _git(repo, ["cat-file", "--batch-check"], f"{commit}^{{tree}}\n".encode(), check=False)
+    head = p.stdout.decode().split()
+    return head[0] if len(head) == 3 and head[1] == "tree" else None
+
+
+def _refspec_env(kind: str, ref: str) -> dict[str, str]:
+    return {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"remote.{REMOTE}.{kind}", "GIT_CONFIG_VALUE_0": f"{ref}:{ref}"}
+
+
+def heartbeat(repo: Path, branch: str, name: str, run_dir: Path, label: str, push: bool = True) -> dict[str, Any]:
     if not BRANCH_RE.match(branch):
         raise HeartbeatError(f"bad heartbeat branch {branch!r} (want night/<name>)")
     if not NAME_RE.match(name):
@@ -67,28 +84,30 @@ def heartbeat(repo: Path, branch: str, name: str, run_dir: Path, label: str, rem
     ref = f"refs/heads/{branch}"
     parent = _local_tip(repo, ref)
     if parent is None:  # fresh clone: continue the remote branch if it exists (fast-forward only, never forced)
-        _git(repo, ["fetch", "-q", remote, f"{ref}:{ref}"], timeout=90, check=False)
+        _git(repo, ["fetch", "-q", REMOTE], timeout=90, env=_refspec_env("fetch", ref), check=False)
         parent = _local_tip(repo, ref)
     tree, files = build_tree(repo, name, run_dir)
     res: dict[str, Any] = {"branch": branch, "files": files, "label": label}
-    if parent and _git(repo, ["rev-parse", f"{parent}^{{tree}}"]).stdout.decode().strip() == tree:
+    if parent and _tree_of(repo, parent) == tree:
         res |= {"commit": parent, "changed": False}
     else:
-        args = ["commit-tree", tree, "-m", f"heartbeat {name}: {label}"] + (["-p", parent] if parent else [])
-        commit = _git(repo, args, env=IDENTITY).stdout.decode().strip()
-        _git(repo, ["update-ref", ref, commit] + ([parent] if parent else ["0" * 40]))
+        stamp = f"{int(time.time())} +0000"
+        body = (f"tree {tree}\n" + (f"parent {parent}\n" if parent else "")
+                + f"author {IDENTITY} {stamp}\ncommitter {IDENTITY} {stamp}\n\nheartbeat {name}: {label}\n")
+        commit = _git(repo, ["hash-object", "-t", "commit", "-w", "--stdin"], body.encode()).stdout.decode().strip()
+        _git(repo, ["update-ref", "--stdin"], f"update {ref} {commit} {parent or '0' * 40}\n".encode())
         res |= {"commit": commit, "changed": True}
     if not push:
         return res | {"pushed": False, "error": "push disabled"}
-    p = _git(repo, ["push", "-q", "--porcelain", remote, f"{ref}:{ref}"], timeout=120, check=False)
+    p = _git(repo, ["push", "-q", "--porcelain", REMOTE], timeout=120, env=_refspec_env("push", ref), check=False)
     if p.returncode != 0:
         return res | {"pushed": False, "error": p.stderr.decode(errors="replace").strip()[-300:]}
     return res | {"pushed": True}
 
 
-def safe_heartbeat(repo: Path, branch: str, name: str, run_dir: Path, label: str, remote: str = "origin") -> dict[str, Any]:
+def safe_heartbeat(repo: Path, branch: str, name: str, run_dir: Path, label: str) -> dict[str, Any]:
     """Never raises: the overnight run must not die because GitHub (or git) is briefly unavailable."""
     try:
-        return heartbeat(repo, branch, name, run_dir, label, remote)
+        return heartbeat(repo, branch, name, run_dir, label)
     except (HeartbeatError, OSError, subprocess.SubprocessError) as e:
         return {"branch": branch, "label": label, "pushed": False, "error": str(e)[-300:]}

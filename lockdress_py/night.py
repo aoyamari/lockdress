@@ -244,7 +244,6 @@ def main(argv: list[str] | None = None) -> None:
     h.add_argument("--name", required=True)
     h.add_argument("--run-dir", type=Path, required=True)
     h.add_argument("--label", default="beat")
-    h.add_argument("--remote", default="origin")
     r = sub.add_parser("report")
     r.add_argument("--ledger", type=Path, required=True)
     r.add_argument("--out", type=Path, required=True)
@@ -255,7 +254,7 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.cmd == "heartbeat":
         from .heartbeat import safe_heartbeat
-        print(json.dumps(safe_heartbeat(D.ROOT, args.branch, args.name, safe_path(args.run_dir), args.label, args.remote)))
+        print(json.dumps(safe_heartbeat(D.ROOT, args.branch, args.name, safe_path(args.run_dir), args.label)))
         return
     led, out = Ledger(safe_path(args.ledger)), safe_path(args.out)
     if args.cmd == "report":
