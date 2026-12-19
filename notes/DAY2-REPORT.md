@@ -180,7 +180,7 @@ on resume"). Itu persis alasan ada ledger fsync: hanya langkah yang sedang berja
 
 **Kualitas:** pytest **63/63** (unit + integrasi PG), npm 5/5, coverage Python 93% (file baru: publisher 91%, sonar_lane 87%,
 morning 92%, night 97%, squawk 97%, prflow 69%), secret scan 0 hit. QG `main`: merah di `68a61bd` → **OK** di `5b49c53`
-(new coverage 93,7%, 0 issue). Status commit terakhir: lihat bagian penutup.
+(new coverage 93,7%, 0 issue). `3f301a6` (new coverage 93,8%) dan commit laporan `a38855e`: check-run Sonar di head SHA **Quality Gate passed**, CI hijau.
 
 ## Yang belum / risiko
 
