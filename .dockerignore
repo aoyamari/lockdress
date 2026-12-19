@@ -1,0 +1,12 @@
+.venv
+node_modules
+pg
+pgdata
+runs
+tirion-home
+tools
+coverage
+.scannerwork
+**/__pycache__
+*.env
+.git

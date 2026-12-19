@@ -1,0 +1,9 @@
+# docker compose -f docker/docker-compose.yml run --rm lockdress            # plug-test
+# docker compose -f docker/docker-compose.yml run --rm lockdress test       # full test suite
+services:
+  lockdress:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: lockdress:local
+    shm_size: 256m

@@ -130,3 +130,26 @@ def test_corpus_and_trial_steps(cfg, tmp_path):
     assert T.orphan_backends(cfg) == [] and isinstance(T.orphan_processes(), list)
     assert T.main(["audit", "--ledger", str(led.path), "--out", str(tmp_path / "a")]) == 0
     assert json.loads((tmp_path / "a/audit.json").read_text())["repeated_completed_steps"] == []
+
+
+def test_night_steps_lane_verifier_and_morning_report(cfg, tmp_path):
+    from lockdress_py import night as N
+    from lockdress_py.prflow import lane_verifier
+    led, out = tmp_path / "ledger.jsonl", tmp_path / "night"
+    rw = "reference" if not (ROOT / "corpus/c01_index_plain/tirion_rewrite.py").exists() else "tirion"
+    common = ["--ledger", str(led), "--out", str(out), "--scale", "100k", "--rewrites", rw, "--slug", "c01_index_plain"]
+    assert N.main(["entry", *common, "--profiles", "oltp"]) == 0
+    assert N.do_entry(Ledger(led), out, ROOT / "corpus", "c01_index_plain", 1, "100k", ["oltp"], rw)["ran"] is False
+    assert N.main(["crash", *common, "--modes", "client-check"]) == 0
+    crash = [r for r in Ledger(led).records() if r["key"].startswith("night|crash|") and r["status"] == "done"][0]
+    assert crash["result"]["verdict"] == "PASS" and crash["result"]["crashes"][0]["converged"]
+    assert N.main(["sweep"]) == 0 and not [c for c in D.list_clones(cfg) if c.startswith("ldnight")]
+    assert N.main(["report", "--ledger", str(led), "--out", str(out)]) == 0
+    md = (out / "morning-report.md").read_text()
+    assert "| c01_index_plain | rewritten+verified |" in md and "client-check" in md
+    assert cli.main(["morning-report", "--ledger", str(led), "--out", str(tmp_path / "m")]) == 0
+    verify = lane_verifier(cfg, ROOT / "corpus/c01_index_plain/migration.py", tmp_path / "lane", ["oltp"])
+    good = verify(ROOT / f"corpus/c01_index_plain/{'tirion' if rw == 'tirion' else 'reference'}_rewrite.py")
+    assert good["ok"] and good["identical"] and good["static"] == "safe"
+    bad = verify(ROOT / "corpus/c03_fk_validate/reference_rewrite.py")  # a different migration: must be rejected
+    assert not bad["ok"] and not bad["identical"]
