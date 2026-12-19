@@ -1,0 +1,36 @@
+name: ci-sonar
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  test-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Node tests + lcov
+        run: |
+          npm ci
+          npm run typecheck
+          mkdir -p coverage
+          npm test
+      - name: Python tests + coverage.xml
+        run: |
+          pip install pytest pytest-cov
+          python -m pytest -q --cov --cov-report=xml:coverage/coverage.xml
+      - name: SonarQube Cloud scan
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

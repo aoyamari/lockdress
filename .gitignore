@@ -1,0 +1,29 @@
+# secrets
+.env
+.env.*
+*.env
+*.pem
+*.key
+sonar.env
+# agent / runtime state
+.omega/
+.tirion/
+tirion-home/
+# postgres + run artifacts
+pgdata/
+pg/
+runs/
+logs/*.raw
+*.log
+# build / coverage
+node_modules/
+dist/
+coverage/
+.coverage
+coverage.xml
+lcov.info
+.scannerwork/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
