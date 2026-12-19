@@ -21,7 +21,7 @@
       8
     ],
     "stable_equal_to_ref": true,
-    "ref_seconds": 22.2,
+    "ref_seconds": 29.5,
     "verdict": "PASS"
   },
   "ref_stable": {
@@ -31,8 +31,8 @@
       "over_budget": true,
       "rewritten": [],
       "correct_rc": 0,
-      "schema_md5": "f89725d0551b4e2f3f0ea4f67aae1602",
-      "data_md5": "3bd9cca45806a475500ae1f7464414bc",
+      "schema_sha": "9868d5fff9c7a3a2622c5aa95f528d042d2cac670e62fdc007a00c6a0e7e140a",
+      "data_sha": "051c9a321cc23689ebefd5862c1ecb2dddefb910b267c6e385136e8163fcad22",
       "version": "c01",
       "invalid_after": []
     },
@@ -42,8 +42,8 @@
       "over_budget": true,
       "rewritten": [],
       "correct_rc": 0,
-      "schema_md5": "3b75848ce813f4da71053d5ba27af53c",
-      "data_md5": "3bd9cca45806a475500ae1f7464414bc",
+      "schema_sha": "7f21193ac3711f90fb8302da58130feade32cc5e1499f1caf0ed476b5155714c",
+      "data_sha": "051c9a321cc23689ebefd5862c1ecb2dddefb910b267c6e385136e8163fcad22",
       "version": "c03",
       "invalid_after": []
     }
@@ -55,8 +55,8 @@
       "over_budget": true,
       "rewritten": [],
       "correct_rc": 0,
-      "schema_md5": "f89725d0551b4e2f3f0ea4f67aae1602",
-      "data_md5": "3bd9cca45806a475500ae1f7464414bc",
+      "schema_sha": "9868d5fff9c7a3a2622c5aa95f528d042d2cac670e62fdc007a00c6a0e7e140a",
+      "data_sha": "051c9a321cc23689ebefd5862c1ecb2dddefb910b267c6e385136e8163fcad22",
       "version": "c01",
       "invalid_after": []
     },
@@ -66,8 +66,8 @@
       "over_budget": true,
       "rewritten": [],
       "correct_rc": 0,
-      "schema_md5": "3b75848ce813f4da71053d5ba27af53c",
-      "data_md5": "3bd9cca45806a475500ae1f7464414bc",
+      "schema_sha": "7f21193ac3711f90fb8302da58130feade32cc5e1499f1caf0ed476b5155714c",
+      "data_sha": "051c9a321cc23689ebefd5862c1ecb2dddefb910b267c6e385136e8163fcad22",
       "version": "c03",
       "invalid_after": []
     }

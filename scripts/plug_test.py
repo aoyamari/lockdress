@@ -14,7 +14,9 @@ PLUG = ROOT / "runs/plug"
 PY = str(ROOT / ".venv/bin/python")
 MIGS = [str(ROOT / "corpus" / m) for m in ("c01_index_plain", "c03_fk_validate")]
 HOME = PLUG / "home"  # Omega keeps its store key under $HOME/.omega: keep it inside runs/
-ENV = {**os.environ, "HOME": str(HOME), "PYTHONPATH": str(ROOT)}
+# HOME moves for Omega, so point the Postgres password file at the real one explicitly
+ENV = {**os.environ, "HOME": str(HOME), "PYTHONPATH": str(ROOT),
+       "LOCKDRESS_PG_ENV": os.environ.get("LOCKDRESS_PG_ENV", str(Path.home() / ".config/lockdress/pg.env"))}
 
 
 def pipeline(name, **kw):
