@@ -97,7 +97,9 @@ def test_rehearse_with_crashes_and_cli(cfg, tmp_path):
     assert modes["client"]["orphan_backend"]
     assert modes["createdb"]["recovery"]["clone_equals_template"]
     assert "**PASS**" in (tmp_path / "r/report.md").read_text()
-    assert cli.main(["rehearse", str(ROOT / "rehearsal/migrations/v1_plain"), "--prefix", "ldtest",
+    # deterministic FAIL on any machine: ACCESS EXCLUSIVE queued ~3 s behind the 4 s long read
+    c04 = _corpus_dir(tmp_path, "c04_check_validate")
+    assert cli.main(["rehearse", str(c04), "--profiles", "longread", "--prefix", "ldtest",
                      "--out", str(tmp_path / "cli")]) == cli.EXIT_FAIL
     with pytest.raises(ValueError):
         C.crash_run(cfg2, ROOT, "meteor", tmp_path, None)
