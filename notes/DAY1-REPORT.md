@@ -14,7 +14,7 @@ Tanggal: 19 Des 2026, 05:00–06:10 UTC. VPS yang sama dengan spike: PostgreSQL 
 | 4 | Rehearser + sampler + verifier dua clone | **DONE** | 3 profil × 1M baris. Semua rewrite referensi identik 0 diff (skema + data). Blocking turun di bawah ambang di 17/18 sel; 1 sel gagal tipis (lihat §4) |
 | 5 | Crash matrix 3 jalur + invalid index | **DONE** | client-kill (dengan/tanpa check interval), postmaster immediate + WAL replay, kill saat `CREATE DATABASE … TEMPLATE`. Jebakan `IF NOT EXISTS` terbukti dan dipulihkan |
 | 6 | Omega durable + `make plug-test` | **PASS** | kill -9 di tengah langkah `load`: 0 langkah selesai diulang, 0 proses/clone/backend yatim, hasil = run referensi |
-| 7 | Test, coverage, secret scan, commit, push | **DONE** | pytest 32/32 (unit + integrasi PG), coverage Python 95%, npm 5/5, secret scan 0 hit |
+| 7 | Test, coverage, secret scan, commit, push | **DONE** | pytest 35/35 (unit + integrasi PG, juga di CI), coverage 95%, npm 5/5, secret scan 0 hit, push `main` → **QG OK** |
 
 ## 1. Gate 3a — Tirion headless → DeepSeek (BLOCKED)
 
@@ -146,9 +146,9 @@ Perintah `lockdress preflight --db X` mengembalikan exit 3 selama ada index inva
 
 ## 7. Test, coverage, CI, secret scan
 
-- pytest **32/32** dalam 70 s: unit (report, lint LD001–LD007, guard, ledger, CLI, corpus) + integrasi PG (seed, guard,
+- pytest **35/35** (lokal ±80 s, CI ±45 s): unit (report, lint LD001–LD007, guard, ledger, CLI, corpus) + integrasi PG (seed, guard,
   load_run 2 profil, verifier, rehearse + 4 jalur crash, preflight, corpus, langkah trial + audit). Coverage Python
-  **95%** (1.091 statement). npm typecheck + 5/5 test.
+  **95%** (±1.140 statement). npm typecheck + 5/5 test.
 - CI (`.github/workflows/sonar.yml`): PG16 bawaan runner Ubuntu 24.04 dijalankan lewat `pg_ctl` di port 55432 (jadi test
   crash postmaster juga jalan di CI), lalu pytest dengan coverage dan Sonar scan dengan `sonar.qualitygate.wait=true`.
   `scripts/pg.sh` sekarang membaca `LOCKDRESS_PG_BIN`/`PGDATA` dan hanya memakai `unshare` saat root.
@@ -156,7 +156,21 @@ Perintah `lockdress preflight --db X` mengembalikan exit 3 selama ada index inva
   pipeline diuji lewat `make plug-test`, bukan unit test.
 - `scripts/secret_scan.sh`: pola token umum di working tree (termasuk untracked) dan seluruh history git, plus nilai
   literal key dari `sonar.env`/`deepseek.env` (dibandingkan tanpa dicetak) → **0 hit**.
-- Status push dan Quality Gate `main`: lihat bagian akhir.
+- **Push**: `main` di-push fast-forward dari `337acca` sampai `f0cbd8f` (tanpa force/rewrite). PR #1 tetap OPEN, tidak di-merge.
+- **Quality Gate `main` = OK** di `f0cbd8f` (CI sukses, scan menunggu QG): reliability A, **security A**, maintainability A,
+  coverage kode baru **95,5%**, duplikasi 0,0%, hotspot reviewed 100%, **0 isu baru**.
+- Jalan ke sana jujur, tidak ada isu yang ditandai "accepted". Push pertama QG **ERROR** (security E, 7 isu); semuanya
+  diperbaiki di kode:
+  - S8705 adalah **bug nyata**: child `CREATE DATABASE` di crash matrix menyisipkan nama template dari CLI ke string
+    `python -c` (code injection). Sekarang kodenya konstan, nama dikirim lewat argv dan di-quote dengan `sql.Identifier`.
+  - S2115: cluster rehearsal (lokal dan CI) sekarang memakai **scram-sha-256**, bukan `trust`. Password lokal ada di
+    `~/.config/lockdress/pg.env` (600, tidak pernah dicetak); CI memakai password acak per run yang di-mask. Kode
+    menolak jalan tanpa password (`NoPassword`).
+  - S8707: semua path dari CLI lewat `paths.safe_path` (realpath di bawah cwd/tempdir/`LOCKDRESS_WORKDIR`); nama DB
+    lewat `paths.safe_ident`; `--pg-ctl` harus executable yang ada.
+  - S4790: fingerprint sisi Python memakai sha256 (field diganti nama `schema_sha`/`data_sha`).
+- Satu test integrasi sempat gagal di CI karena asumsinya bergantung kecepatan mesin (`v1_plain` 100k di bawah budget
+  di runner GitHub). Test itu diganti kasus deterministik (c04 di bawah `longread`).
 
 ## Masalah terbuka / Day 2
 
