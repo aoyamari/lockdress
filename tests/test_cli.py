@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from lockdress_py import cli
-from lockdress_py.corpus import _entry_ok, entries, render
+from lockdress_py.corpus import outcome, runs_blocked, _spread, _entry_ok, entries, render
 from lockdress_py.migrations import build_dir
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,10 +67,10 @@ def test_corpus_labels_match_static_class():
     assert len(entries(ROOT / "corpus", ["c01_index_plain"])) == 1
 
 
-def _r(blocked=0, rc=0):
-    return {"profile": "oltp", "rc": rc, "invalid_after": [], "rewritten": [],
-            "load": {"blocked_ms": blocked, "blocked_queries": 0, "max_wait_ms": 0, "p99_ms": 1, "max_latency_ms": 1,
-                     "migration_ms": 5}}
+def _r(blocked=0, rc=0, profile="oltp", rep=1, wait=None):
+    return {"profile": profile, "rc": rc, "invalid_after": [], "rewritten": [], "rep": rep,
+            "load": {"blocked_ms": blocked, "blocked_ms_observed": blocked, "blocked_queries": 0,
+                     "max_wait_ms": blocked if wait is None else wait, "p99_ms": 1, "max_latency_ms": 1, "migration_ms": 5}}
 
 
 def test_entry_ok_and_render():
@@ -84,3 +84,19 @@ def test_entry_ok_and_render():
            "results": [{**x, "ok": _entry_ok(x)} for x in (human, rw, bad, safe)]}
     md = render(rep)
     assert "identical (0 diff)" in md and "**diff** 1 schema" in md and "| c07 |" in md and json.dumps(rep)
+    assert [outcome(x) for x in rep["results"]] == ["needs-human", "rewritten+verified", "rejected", "safe"]
+
+
+def test_repeats_render_spread_and_worst_run_decides():
+    runs = [_r(0, rep=1), _r(100, rep=2, wait=40), _r(900, rep=3, wait=300)]
+    rw = {"slug": "c06", "label": "rewrite", "static": "rewrite", "rules": ["LD004"], "original": [_r(9000, profile="idle")],
+          "rewrite": runs, "verify": {"identical": True, "schema_diff": [], "data_diff": []}, "notes": [],
+          "squawk": {"available": True, "rc": 0, "hazard_rules": ["adding-not-nullable-field"]},
+          "squawk_vs_runtime": "agree (flagged, blocked)"}
+    assert not _entry_ok(rw)  # one run out of three over budget -> the cell fails
+    assert runs_blocked(rw["original"]) and not runs_blocked(runs[:2])
+    rep = {"summary": "0/1", "template": "t", "profiles": ["oltp", "idle"], "rewrites": "tirion", "started_at": "now",
+           "repeat": 3, "results": [{**rw, "ok": False}]}
+    md = render(rep)
+    assert "100 [0–900] / 300✗" in md and "adding-not-nullable-field" in md and "rejected **(not ok)**" in md
+    assert _spread([5.0]) == "5"

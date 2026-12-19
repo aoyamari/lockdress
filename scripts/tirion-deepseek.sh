@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Gate 3a runner: headless Tirion -> DeepSeek (OpenAI-compatible chat API), clean env.
+# Gate 3a runner: headless Tirion -> DeepSeek V4.1 Flash via Surplus Intelligence (OpenAI-compatible chat API), clean env.
 # Only DEEPSEEK_API_KEY is loaded (from ~/.config/night-shift/deepseek.env, never printed); no GITHUB_TOKEN/SONAR_TOKEN.
 # Usage: scripts/tirion-deepseek.sh <corpus slug> [model]     -> corpus/<slug>/tirion_rewrite.py + runs/tirion/<slug>.jsonl
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"; slug="$1"; model="${2:-${DEEPSEEK_MODEL:-deepseek-chat}}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"; slug="$1"; model="${2:-${DEEPSEEK_MODEL:-deepseek-v4.1-flash-1214}}"
 ENVF="$HOME/.config/night-shift/deepseek.env"
 ws="$ROOT/runs/tirion/ws-$slug"; rm -rf "$ws"; mkdir -p "$ws" "$ROOT/runs/tirion/fakehome"
 cp "$ROOT/corpus/$slug/migration.py" "$ws/migration.py"

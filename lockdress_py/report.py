@@ -4,7 +4,11 @@ from __future__ import annotations
 import math
 from typing import Any
 
-BLOCKED_MS_BUDGET = 500  # traffic backend-ms allowed to wait on locks during one migration
+# Day 2 pass criterion (fixed before any Day 2 run): per-query waits, not sample counts.
+OBSERVED_MS_BUDGET = 500  # sum over blocked traffic queries of each query's longest observed lock wait
+MAX_WAIT_MS_BUDGET = 250  # no single traffic query may wait longer (rewrites retry with lock_timeout 100ms)
+BLOCKED_MS_BUDGET = 500  # Day 1 coarse metric (waiters x sample interval); still reported, no longer decides
+SAMPLE_INTERVAL_MS = 50
 OWN_APPS = ("lockdress-migration", "lockdress-sampler", "lockdress")
 
 
@@ -27,7 +31,7 @@ def percentile(values: list[float], q: float) -> float:
 
 
 def summarize(lat: list[tuple[int, float]], samples: list[dict[str, Any]], window: tuple[int, int],
-              interval_ms: int = 100) -> dict[str, Any]:
+              interval_ms: int = SAMPLE_INTERVAL_MS) -> dict[str, Any]:
     s_ms, e_ms = window
     ok = [x for x in samples if "waiters" in x]
     traffic = [[w for w in x["waiters"] if w.get("app") not in OWN_APPS] for x in ok]
@@ -41,6 +45,9 @@ def summarize(lat: list[tuple[int, float]], samples: list[dict[str, Any]], windo
         "migration_ms": e_ms - s_ms,
         "blocked_ms": sum(len(t) for t in traffic) * interval_ms,  # sample count x interval (coarse, conservative)
         "blocked_ms_observed": round(sum(per_query.values()), 1),  # sum of each blocked query's longest observed wait
+        # upper bound for the observed queries: each one may have waited up to one interval after its last sample
+        "blocked_ms_bound": round(sum(per_query.values()) + len(per_query) * interval_ms, 1),
+        "sample_interval_ms": interval_ms,
         "max_wait_ms": max((float(w["wait_ms"]) for w in flat), default=0.0),
         "blocked_queries": len({(w["pid"], str(w.get("qs"))) for w in flat}),
         "max_concurrent_blocked": max((len(t) for t in traffic), default=0),
@@ -56,7 +63,18 @@ def summarize(lat: list[tuple[int, float]], samples: list[dict[str, Any]], windo
     }
 
 
+def load_ok(load: dict[str, Any]) -> bool:
+    """Traffic criterion: summed per-query wait and the single longest wait both within budget."""
+    observed = load.get("blocked_ms_observed", load.get("blocked_ms", 0))
+    return observed <= OBSERVED_MS_BUDGET and load.get("max_wait_ms", 0) <= MAX_WAIT_MS_BUDGET
+
+
 def run_ok(run: dict[str, Any]) -> bool:
+    return run.get("rc") == 0 and not run.get("invalid_after") and load_ok(run["load"])
+
+
+def legacy_ok(run: dict[str, Any]) -> bool:
+    """Day 1 criterion (coarse sample count), kept to show what changed."""
     return run.get("rc") == 0 and not run.get("invalid_after") and run["load"]["blocked_ms"] <= BLOCKED_MS_BUDGET
 
 
@@ -73,9 +91,10 @@ def verdict(report: dict[str, Any]) -> tuple[str, list[str]]:
         if r.get("invalid_after"):
             reasons.append(f"{tag}: invalid index after migration: {', '.join(r['invalid_after'])}")
         ld = r.get("load", {})
-        if ld.get("blocked_ms", 0) > BLOCKED_MS_BUDGET:
-            reasons.append(f"{tag}: {ld['blocked_ms']} blocked ms, {ld.get('blocked_queries', 0)} queries blocked, "
-                           f"max wait {ld.get('max_wait_ms', 0)} ms (budget {BLOCKED_MS_BUDGET})")
+        if ld and not load_ok(ld):
+            reasons.append(f"{tag}: {ld.get('blocked_ms_observed', ld.get('blocked_ms'))} ms observed wait over "
+                           f"{ld.get('blocked_queries', 0)} queries, max wait {ld.get('max_wait_ms', 0)} ms "
+                           f"(budget {OBSERVED_MS_BUDGET} ms total, {MAX_WAIT_MS_BUDGET} ms per query)")
     want = report.get("correct", {}).get("schema_sha")
     for c in report.get("crashes", []):
         rec = c.get("recovery", {})
@@ -88,12 +107,13 @@ def verdict(report: dict[str, Any]) -> tuple[str, list[str]]:
 
 
 def _runs_table(runs: list[dict[str, Any]]) -> list[str]:
-    out = ["| profile | rc | migration ms | blocked ms | blocked queries | max wait ms | p99 ms (window) | rewritten | strong locks |",
-           "|---|---|---|---|---|---|---|---|---|"]
+    out = ["| profile | rc | migration ms | observed wait ms | max wait ms (per query) | blocked queries | coarse blocked ms | p99 ms (window) | rewritten | strong locks |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
     for r in runs:
         ld = r["load"]
-        out.append(f"| {r['profile']} | {r['rc']} | {ld['migration_ms']} | {ld['blocked_ms']} | {ld['blocked_queries']} | "
-                   f"{ld['max_wait_ms']} | {ld['p99_ms']} ({ld['p99_window_ms']}) | {', '.join(r.get('rewritten', [])) or '-'} | "
+        out.append(f"| {r['profile']} | {r['rc']} | {ld['migration_ms']} | {ld.get('blocked_ms_observed', '-')} | "
+                   f"{ld['max_wait_ms']} | {ld['blocked_queries']} | {ld['blocked_ms']} | "
+                   f"{ld['p99_ms']} ({ld['p99_window_ms']}) | {', '.join(r.get('rewritten', [])) or '-'} | "
                    f"{', '.join(ld['strong_locks']) or '-'} |")
     return out
 

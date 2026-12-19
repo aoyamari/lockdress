@@ -27,3 +27,4 @@ lcov.info
 __pycache__/
 *.pyc
 .pytest_cache/
+tools/

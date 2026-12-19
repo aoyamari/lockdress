@@ -1,0 +1,35 @@
+# Lockdress corpus matrix — 12/12 entries ok
+
+template `lockdress_tpl_1m` · profiles oltp / longread / idle · rewrites: **reference** · 3 run(s) per cell · started 2026-12-19T07:11:10+00:00
+
+Cells, one line per profile (oltp / longread / idle): **observed wait ms** (sum over blocked traffic queries of each query's longest observed lock wait; median [min–max] over runs) / **worst single-query wait ms**. Pass = every run ≤ 500 ms observed and ≤ 250 ms per query (sampler every 50 ms). `✗` fails, `!` alembic rc != 0. Coarse = Day 1 metric (waiters × interval, worst run).
+
+| migration | label | lockdress lint | squawk (lock rules) | original | rewrite | coarse orig → rw | 2-clone verify | squawk vs runtime | outcome |
+|---|---|---|---|---|---|---|---|---|---|
+| c01_index_plain | rewrite | rewrite LD001 | require-concurrent-index-creation | 6818 [6669.6–7052.5] / 884.8✗<br>6657.7 [6571.8–7121.8] / 891.3✗<br>7549.5 [6684.3–8688.1] / 1086.8✗ | 0 [0–0] / 0<br>0 [0–8.2] / 8.2<br>0 [0–0] / 0 | 8800 → 50 | identical (0 diff) | agree (flagged, blocked) | rewritten+verified |
+| c02_unique_index_sql | rewrite | rewrite LD001 | require-concurrent-index-creation | 582.9 [385–612.5] / 78.1✗<br>551.7 [427.1–657.1] / 83.6✗<br>551.8 [472–675.1] / 88.2✗ | 0 [0–0] / 0<br>0 [0–0] / 0<br>0 [0–1.9] / 1.9 | 800 → 50 | identical (0 diff) | agree (flagged, blocked) | rewritten+verified |
+| c03_fk_validate | rewrite | rewrite LD003 | adding-foreign-key-constraint, constraint-missing-not-valid | 4769.5 [4508.9–5042] / 631.6✗<br>4141.1 [4128.9–4772.6] / 597.9✗<br>4029.4 [3695.9–4528] / 567.1✗ | 0 [0–0] / 0<br>0 [0–0] / 0<br>0 [0–0] / 0 | 5200 → 0 | identical (0 diff) | agree (flagged, blocked) | rewritten+verified |
+| c04_check_validate | rewrite | rewrite LD003 | constraint-missing-not-valid | 1321.4 [1063.8–1437.1] / 183✗<br>21249 [19682.4–21841] / 2730.7✗<br>19882.6 [18620.2–20688.8] / 2586.7✗ | 0 [0–1.1] / 1.1<br>0 [0–0] / 0<br>0 [0–0] / 0 | 22050 → 50 | identical (0 diff) | agree (flagged, blocked) | rewritten+verified |
+| c05_set_not_null | rewrite | rewrite LD004 | adding-not-nullable-field | 1738.9 [1682.9–1832.4] / 229.6✗<br>19994.4 [19863–20581.4] / 2573.4✗<br>20608.9 [18848.5–20891.6] / 2612.2✗ | 0 [0–0] / 0<br>0 [0–0.6] / 0.6<br>0 [0–8] / 2.3 | 21200 → 200 | identical (0 diff) | agree (flagged, blocked) | rewritten+verified |
+| c06_set_not_null_sql | rewrite | rewrite LD004 | adding-not-nullable-field | 0 [0–158.6] / 20.6<br>18062 [17246–19221.8] / 2403.3✗<br>18505.5 [18166.1–19077.6] / 2386✗ | 0 [0–0] / 0<br>2.8 [0–4.1] / 1.7<br>0 [0–0.9] / 0.9 | 19200 → 200 | identical (0 diff) | agree (flagged, blocked) | rewritten+verified |
+| c07_alter_type | needs-human | needs-human LD005 | changing-column-type | 13018.5 [12032.1–14133.9] / 1768.2✗<br>31163.8 [30300.4–31734.4] / 3967.7✗<br>31248 [30416.7–31931.6] / 3991.8✗ | - | 32000 → - | - | agree (flagged, blocked) | needs-human |
+| c08_volatile_default | needs-human | needs-human LD006 | adding-field-with-default | 35635.2 [34666.9–36307.2] / 4539.3✗<br>55141.1 [52861.5–56238.7] / 7030.2✗<br>53785.9 [51163.6–97269.2] / 12159.4✗ | - | 96800 → - | - | agree (flagged, blocked) | needs-human |
+| c09_backfill_update | needs-human | needs-human LD007 | clean | 62512.1 [60362.5–67326.3] / 8580.5✗<br>61244.8 [60087.4–69219.6] / 8879.8✗<br>62396.9 [59668.1–63145.6] / 8096✗ | - | 68900 → - | - | **squawk missed it** (no lock rule, rehearsal blocked) | needs-human |
+| c10_safe_cic | safe | safe  | clean | 0 [0–0] / 0<br>0 [0–0] / 0<br>0 [0–0] / 0 | - | 0 → - | - | agree (clean, no blocking) | safe |
+| c11_safe_nullable_column | safe | safe  | clean | 0 [0–0] / 0<br>17806.5 [17446.2–18886.1] / 2361.3✗<br>18011.7 [16431.7–18530.5] / 2317✗ | - | 19200 → - | - | **squawk missed it** (no lock rule, rehearsal blocked) | safe (blocked under load) |
+| c12_safe_index_new_table | safe | rewrite LD001 | clean | 0 [0–0] / 0<br>0 [0–0] / 0<br>0 [0–0] / 0 | - | 0 → - | - | agree (clean, no blocking) | safe |
+
+## Details
+
+- **c01_index_plain**: worst original run `idle` r1: 8688.1 ms observed over 8 queries, max wait 1086.8 ms, coarse 8800 ms, max latency 1104.9 ms, migration 2868 ms, rewritten tables: -; rewrite worst `longread` r1: 8.2 ms observed, max wait 8.2 ms, migration 3907 ms
+- **c02_unique_index_sql**: worst original run `idle` r2: 675.1 ms observed over 8 queries, max wait 88.2 ms, coarse 800 ms, max latency 102.5 ms, migration 1741 ms, rewritten tables: -; rewrite worst `idle` r3: 1.9 ms observed, max wait 1.9 ms, migration 1693 ms
+- **c03_fk_validate**: worst original run `oltp` r2: 5042.0 ms observed over 8 queries, max wait 631.6 ms, coarse 5200 ms, max latency 690.3 ms, migration 2443 ms, rewritten tables: -; rewrite worst `oltp` r1: 0 ms observed, max wait 0.0 ms, migration 2753 ms
+- **c04_check_validate**: worst original run `longread` r1: 21841.0 ms observed over 9 queries, max wait 2730.7 ms, coarse 22050 ms, max latency 2774.1 ms, migration 4095 ms, rewritten tables: -; rewrite worst `oltp` r1: 1.1 ms observed, max wait 1.1 ms, migration 2195 ms
+- **c05_set_not_null**: worst original run `idle` r1: 20891.6 ms observed over 8 queries, max wait 2612.2 ms, coarse 21200 ms, max latency 2660.5 ms, migration 4096 ms, rewritten tables: -; rewrite worst `idle` r2: 8.0 ms observed, max wait 2.3 ms, migration 4305 ms
+- **c06_set_not_null_sql**: worst original run `longread` r2: 19221.8 ms observed over 8 queries, max wait 2403.3 ms, coarse 19200 ms, max latency 2426.5 ms, migration 3896 ms, rewritten tables: -; rewrite worst `longread` r1: 4.1 ms observed, max wait 1.6 ms, migration 4004 ms
+- **c07_alter_type**: worst original run `idle` r1: 31931.6 ms observed over 8 queries, max wait 3991.8 ms, coarse 32000 ms, max latency 4043.7 ms, migration 5810 ms, rewritten tables: public.orders. needs-human: not sent for automatic rewrite
+- **c08_volatile_default**: worst original run `idle` r3: 97269.2 ms observed over 8 queries, max wait 12159.4 ms, coarse 96800 ms, max latency 12187.0 ms, migration 14000 ms, rewritten tables: public.orders. needs-human: not sent for automatic rewrite
+- **c09_backfill_update**: worst original run `longread` r3: 69219.6 ms observed over 8 queries, max wait 8879.8 ms, coarse 68900 ms, max latency 8936.0 ms, migration 10705 ms, rewritten tables: -. needs-human: not sent for automatic rewrite
+- **c10_safe_cic**: worst original run `oltp` r1: 0 ms observed over 0 queries, max wait 0.0 ms, coarse 0 ms, max latency 24.3 ms, migration 3656 ms, rewritten tables: -
+- **c11_safe_nullable_column**: worst original run `longread` r3: 18886.1 ms observed over 8 queries, max wait 2361.3 ms, coarse 19200 ms, max latency 2369.0 ms, migration 3848 ms, rewritten tables: -. 'safe' migration still blocked traffic under longread (18886.1 ms observed, max wait 2361.3 ms): needs lock_timeout + retry
+- **c12_safe_index_new_table**: worst original run `oltp` r1: 0 ms observed over 0 queries, max wait 0.0 ms, coarse 0 ms, max latency 16.3 ms, migration 1547 ms, rewritten tables: -. static false positive: flagged by lint, rehearsal shows no blocking

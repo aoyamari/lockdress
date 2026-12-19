@@ -1,4 +1,4 @@
-"""Traffic profiles on a `load` clone plus a 100 ms lock sampler.
+"""Traffic profiles on a `load` clone plus a 50 ms lock sampler.
 
 Profiles (all run pgbench OLTP on orders + customers; two add a lock holder that starts just before the migration):
   oltp      pgbench only
@@ -40,7 +40,7 @@ SELECT clock_timestamp(),
 
 
 class Sampler(threading.Thread):
-    def __init__(self, cfg: Config, db: str, path: Path, interval: float = 0.1):
+    def __init__(self, cfg: Config, db: str, path: Path, interval: float = 0.05):
         super().__init__(daemon=True)
         self.cfg, self.db, self.path, self.interval = cfg, db, path, interval
         self.stop_evt = threading.Event()

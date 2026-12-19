@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 
 MIN_FREE_BYTES = int(float(os.environ.get("LOCKDRESS_MIN_FREE_GB", "1.5")) * 1024**3)
-CLONE_PREFIXES = ("ld_", "ldtest_", "ldplug_")
+CLONE_PREFIXES = ("ld_", "ldtest_", "ldplug_", "ldnight_")
 
 
 class DiskLow(RuntimeError):

@@ -44,6 +44,7 @@ jobs:
           npm test
       - name: Python tests (unit + Postgres integration) + coverage.xml
         run: |
+          scripts/get-squawk.sh
           pip install pytest pytest-cov 'psycopg[binary]>=3.2' 'alembic>=1.13' 'sqlalchemy>=2.0'
           python -m pytest -q -rs --cov --cov-report=xml:coverage/coverage.xml
       - name: SonarQube Cloud scan (waits for the quality gate)

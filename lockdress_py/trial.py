@@ -45,7 +45,9 @@ def do_step(ledger: Ledger, out: Path, migration: Path, scale: str, profile: str
         adir = build_dir(migration / "migration.py", d / "alembic")
         r = load_run(cfg, adir, profile, d / "load", LoadOpts(rows=D.TEMPLATES[scale][1], profiles=[profile]),
                      db=f"{PREFIX}_{slug}_{profile}")
-        return {"rc": r["rc"], "blocked_ms": r["load"]["blocked_ms"], "blocked_queries": r["load"]["blocked_queries"],
+        ld = r["load"]
+        return {"rc": r["rc"], "blocked_ms": ld["blocked_ms"], "blocked_queries": ld["blocked_queries"],
+                "blocked_ms_observed": ld["blocked_ms_observed"], "max_wait_ms": ld["max_wait_ms"],
                 "invalid_after": r["invalid_after"], "rewritten": r["rewritten"]}
 
     def correct() -> dict[str, Any]:
@@ -66,7 +68,7 @@ def do_step(ledger: Ledger, out: Path, migration: Path, scale: str, profile: str
 
 def stable_summary(ledger: Ledger) -> dict[str, Any]:
     """What must match between an interrupted and an uninterrupted run (timing-free fields)."""
-    from .report import BLOCKED_MS_BUDGET
+    from .report import load_ok
     out: dict[str, Any] = {}
     for r in ledger.records():
         if r["status"] != "done":
@@ -77,7 +79,7 @@ def stable_summary(ledger: Ledger) -> dict[str, Any]:
         if step == "lint":
             t["static"] = res["static"]
         elif step == "load":
-            t |= {"load_rc": res["rc"], "over_budget": res["blocked_ms"] > BLOCKED_MS_BUDGET, "rewritten": res["rewritten"]}
+            t |= {"load_rc": res["rc"], "over_budget": not load_ok(res), "rewritten": res["rewritten"]}
         elif step == "correct":
             t |= {"correct_rc": res["rc"], "schema_sha": res["schema_sha"], "data_sha": res["data_sha"],
                   "version": res["alembic_version"], "invalid_after": res["invalid_after"]}

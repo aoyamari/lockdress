@@ -1,0 +1,62 @@
+[
+ {
+  "slug": "c01_index_plain",
+  "run_outcome": "completed",
+  "model": "deepseek-v4.1-flash-1214",
+  "input_tokens": 56151,
+  "output_tokens": 5805,
+  "est_usd": 0.005721,
+  "tool_calls": 3,
+  "seconds": 45.4
+ },
+ {
+  "slug": "c02_unique_index_sql",
+  "run_outcome": "completed",
+  "model": "deepseek-v4.1-flash-1214",
+  "input_tokens": 32921,
+  "output_tokens": 6934,
+  "est_usd": 0.004445,
+  "tool_calls": 2,
+  "seconds": 47.4
+ },
+ {
+  "slug": "c03_fk_validate",
+  "run_outcome": "completed",
+  "model": "deepseek-v4.1-flash-1214",
+  "input_tokens": 33370,
+  "output_tokens": 11326,
+  "est_usd": 0.006909,
+  "tool_calls": 2,
+  "seconds": 60.9
+ },
+ {
+  "slug": "c04_check_validate",
+  "run_outcome": "completed",
+  "model": "deepseek-v4.1-flash-1214",
+  "input_tokens": 47183,
+  "output_tokens": 22984,
+  "est_usd": 0.015834,
+  "tool_calls": 3,
+  "seconds": 98.8
+ },
+ {
+  "slug": "c05_set_not_null",
+  "run_outcome": "completed",
+  "model": "deepseek-v4.1-flash-1214",
+  "input_tokens": 33304,
+  "output_tokens": 11903,
+  "est_usd": 0.007872,
+  "tool_calls": 2,
+  "seconds": 43.3
+ },
+ {
+  "slug": "c06_set_not_null_sql",
+  "run_outcome": "completed",
+  "model": "deepseek-v4.1-flash-1214",
+  "input_tokens": 33390,
+  "output_tokens": 26644,
+  "est_usd": 0.01706,
+  "tool_calls": 2,
+  "seconds": 91.5
+ }
+]
