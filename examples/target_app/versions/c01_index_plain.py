@@ -17,7 +17,7 @@ def upgrade() -> None:
             sa.text("SELECT indisvalid FROM pg_index WHERE indexrelid = to_regclass(:name)"),
             {"name": index_name},
         ).scalar()
-        if is_valid is False or is_valid is False:
+        if is_valid is False:
             op.execute(f'DROP INDEX CONCURRENTLY IF EXISTS "{index_name}"')
         op.execute(
             f'CREATE INDEX CONCURRENTLY IF NOT EXISTS "{index_name}" '
