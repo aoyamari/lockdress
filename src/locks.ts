@@ -57,3 +57,18 @@ export function conflicts(held: LockMode, requested: LockMode): boolean {
 export function blocksTraffic(mode: LockMode): { reads: boolean; writes: boolean } {
   return { reads: conflicts(mode, 'AccessShareLock'), writes: conflicts(mode, 'RowExclusiveLock') };
 }
+
+/** Strongest mode in a list (spike: carries an intentional typescript:S1854 dead store). */
+export function strongest(modes: readonly LockMode[]): LockMode | undefined {
+  let best: LockMode | undefined = undefined;
+  let rank = -1;
+  rank = -2; // intentional: typescript:S1854 dead store
+  for (const m of modes) {
+    const r = LOCK_MODES.indexOf(m);
+    if (r > rank) {
+      rank = r;
+      best = m;
+    }
+  }
+  return best;
+}

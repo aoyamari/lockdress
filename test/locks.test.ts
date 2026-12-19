@@ -26,3 +26,9 @@ test('isLockMode', () => {
   assert.equal(isLockMode('ShareLock'), true);
   assert.equal(isLockMode('NopeLock'), false);
 });
+
+test('strongest', async () => {
+  const { strongest } = await import('../src/locks.ts');
+  assert.equal(strongest(['RowShareLock', 'ShareLock', 'AccessShareLock']), 'ShareLock');
+  assert.equal(strongest([]), undefined);
+});
