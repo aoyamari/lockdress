@@ -1315,3 +1315,5 @@
 {"key": "night|entry|c12_safe_index_new_table|1m|tirion|i60", "status": "done", "result": {"skipped": "deadline", "slug": "c12_safe_index_new_table", "iteration": 60}, "ts": 1797711539.0674827, "pid": 463420}
 {"key": "night|tirion|c06_set_not_null_sql|1m|i60", "status": "done", "result": {"skipped": "deadline", "slug": "c06_set_not_null_sql", "iteration": 60}, "ts": 1797711539.54589, "pid": 463421}
 {"key": "night|heartbeat|i60", "status": "started", "ts": 1797711539.98756, "pid": 463422}
+{"key": "night|heartbeat|i60", "status": "done", "result": {"branch": "night/2026-12-20", "files": ["ledger.jsonl", "events.jsonl"], "label": "i60", "commit": "bbe001a5a8d2f133659e9f3dc349d56d799e19fa", "changed": true, "pushed": true}, "ts": 1797711541.5660965, "pid": 463422}
+{"key": "night|heartbeat|final", "status": "started", "ts": 1797711547.0459795, "pid": 463460}
