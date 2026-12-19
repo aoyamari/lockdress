@@ -14,7 +14,27 @@ import psycopg
 from psycopg import sql
 
 from . import guard
-from .paths import safe_ident
+from .paths import safe_ident  # noqa: F401 - re-exported for callers
+PG_ENV = Path(os.environ.get("LOCKDRESS_PG_ENV", str(Path.home() / ".config" / "lockdress" / "pg.env")))
+
+
+class NoPassword(RuntimeError):
+    """The rehearsal cluster must use password (scram) auth: no silent reliance on trust."""
+
+
+def pg_password() -> str:
+    """PGPASSWORD from the environment, else from the local env file (KEY=VALUE, never printed). It is also put in
+    os.environ so child processes (alembic, pgbench, psql) authenticate the same way."""
+    pw = os.environ.get("PGPASSWORD")
+    if not pw and PG_ENV.is_file():
+        for line in PG_ENV.read_text().splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() == "PGPASSWORD" and v.strip():
+                pw = v.strip().strip('"')
+    if not pw:
+        raise NoPassword(f"no Postgres password: set PGPASSWORD or write PGPASSWORD=... to {PG_ENV}")
+    os.environ["PGPASSWORD"] = pw
+    return pw
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = {"100k": ("lockdress_tpl_100k", 100_000), "1m": ("lockdress_tpl_1m", 1_000_000)}
@@ -73,12 +93,11 @@ class Config:
     psql_cmd: list[str] = field(default_factory=lambda: _default_cmd("scripts/pg.sh", ["psql"])
                                 + (["psql"] if (ROOT / "scripts/pg.sh").exists() else []))
     pg_ctl_cmd: list[str] | None = None
-    password: str | None = os.environ.get("PGPASSWORD")  # None: libpq falls back to ~/.pgpass / trust
     disk_path: str = str(ROOT)
     min_free: int = guard.MIN_FREE_BYTES
 
     def conninfo(self, db: str, app: str = "lockdress") -> str:
-        return psycopg.conninfo.make_conninfo(host=self.host, port=self.port, user=self.user, password=self.password,
+        return psycopg.conninfo.make_conninfo(host=self.host, port=self.port, user=self.user, password=pg_password(),
                                               dbname=safe_ident(db), application_name=app, options="-c jit=off")
 
     def url(self, db: str, app: str = "lockdress-migration") -> str:

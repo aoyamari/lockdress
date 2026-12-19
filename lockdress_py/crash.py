@@ -126,6 +126,14 @@ def _postmaster(cfg: D.Config, alembic_dir: Path, db: str, d: Path) -> dict[str,
                       *[f"log: {x}" for x in wal]]}
 
 
+CREATEDB_CHILD = (
+    "import sys, psycopg\n"
+    "from psycopg import sql\n"
+    "c = psycopg.connect(sys.argv[1], autocommit=True)\n"
+    "c.execute(sql.SQL('CREATE DATABASE {} TEMPLATE {} STRATEGY = FILE_COPY')"
+    ".format(sql.Identifier(sys.argv[2]), sql.Identifier(sys.argv[3])))\n"
+)
+
 ORPHAN_DIRS_SQL = """
 SELECT f FROM pg_ls_dir('base') f
 WHERE f ~ '^[0-9]+$' AND f::oid NOT IN (SELECT oid FROM pg_database)
@@ -153,11 +161,13 @@ def reclaim_orphan_dirs(cfg: D.Config, since: float) -> list[dict[str, Any]]:
 
 def _createdb_attempt(cfg: D.Config, target: str, how: str, d: Path) -> dict[str, Any]:
     """Start CREATE DATABASE target TEMPLATE cfg.template in a child, kill it (client or postmaster) mid copy."""
-    code = ("import psycopg,sys; c=psycopg.connect(sys.argv[1], autocommit=True); "
-            f"c.execute('CREATE DATABASE {target} TEMPLATE {cfg.template} STRATEGY = FILE_COPY')")
+    D.safe_ident(target)
+    D.safe_ident(cfg.template)
+    code = CREATEDB_CHILD  # constant: names travel as argv and are quoted with sql.Identifier in the child
     with D.connect(cfg, "postgres") as c:
         c.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(target)))
-        p = D.popen([sys.executable, "-c", code, cfg.conninfo("postgres", "lockdress-createdb")], log=d / f"createdb_{how}.txt")
+        p = D.popen([sys.executable, "-c", code, cfg.conninfo("postgres", "lockdress-createdb"), target, cfg.template],
+                    log=d / f"createdb_{how}.txt")
         seen = D.wait_for(lambda: c.execute("SELECT 1 FROM pg_stat_activity WHERE application_name = 'lockdress-createdb' "
                                             "AND query ILIKE 'CREATE DATABASE%%' AND state = 'active'").fetchone(), 10, 0.005)
     hit = p.poll() is None and bool(seen)

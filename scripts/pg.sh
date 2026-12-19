@@ -11,6 +11,10 @@ else
   B="$ROOT/pg/root/usr/lib/postgresql/16/bin"
   export LD_LIBRARY_PATH="$ROOT/pg/root/usr/lib/x86_64-linux-gnu"
 fi
+# rehearsal cluster uses scram auth: PGPASSWORD from the env, else from the local env file (never printed)
+if [ -z "${PGPASSWORD:-}" ] && [ -r "${LOCKDRESS_PG_ENV:-$HOME/.config/lockdress/pg.env}" ]; then
+  set -a; . "${LOCKDRESS_PG_ENV:-$HOME/.config/lockdress/pg.env}"; set +a
+fi
 export PGDATA="${PGDATA:-$ROOT/pgdata}" PGHOST="${PGHOST:-127.0.0.1}" PGPORT="${PGPORT:-55432}" PGUSER="${PGUSER:-postgres}"
 bin="$1"; shift
 case "$bin" in

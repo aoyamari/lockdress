@@ -57,3 +57,17 @@ def test_checked_cmd():
     assert cli._checked_cmd(["sh", "-c"])[0].endswith("/sh")
     with pytest.raises(ValueError):
         cli._checked_cmd(["no-such-binary-xyz"])
+
+
+def test_pg_password_sources(tmp_path, monkeypatch):
+    from lockdress_py import db as D
+    monkeypatch.delenv("PGPASSWORD", raising=False)
+    monkeypatch.setattr(D, "PG_ENV", tmp_path / "missing.env")
+    with pytest.raises(D.NoPassword):
+        D.pg_password()
+    f = tmp_path / "pg.env"
+    f.write_text("# local\nPGPASSWORD=from-file\n")
+    monkeypatch.setattr(D, "PG_ENV", f)
+    assert D.pg_password() == "from-file"
+    monkeypatch.setenv("PGPASSWORD", "from-env")
+    assert D.pg_password() == "from-env"

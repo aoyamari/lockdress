@@ -25,12 +25,15 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - name: Postgres 16 (throwaway cluster on 55432, controlled by pg_ctl for crash tests)
+      - name: Postgres 16 (throwaway scram-auth cluster on 55432, controlled by pg_ctl for crash tests)
         run: |
           [ -x "$LOCKDRESS_PG_BIN/pg_ctl" ] || { sudo apt-get update -q && sudo apt-get install -yq postgresql-16 postgresql-contrib-16; }
           echo "PGDATA=$RUNNER_TEMP/pgdata" >> "$GITHUB_ENV"
           export PGDATA="$RUNNER_TEMP/pgdata"
-          scripts/pg.sh initdb -U postgres -A trust --no-sync >/dev/null
+          PW="$(openssl rand -hex 24)"; echo "::add-mask::$PW"; echo "PGPASSWORD=$PW" >> "$GITHUB_ENV"
+          printf '%s\n' "$PW" > "$RUNNER_TEMP/pw" && chmod 600 "$RUNNER_TEMP/pw"
+          scripts/pg.sh initdb -U postgres --auth-host=scram-sha-256 --auth-local=trust --pwfile="$RUNNER_TEMP/pw" --no-sync >/dev/null
+          rm -f "$RUNNER_TEMP/pw"
           printf "port = 55432\nlisten_addresses = '127.0.0.1'\nunix_socket_directories = '/tmp'\nwal_level = minimal\nmax_wal_senders = 0\nfsync = off\njit = off\nmax_wal_size = 256MB\n" >> "$PGDATA/postgresql.conf"
           scripts/pg.sh pg_ctl -l "$RUNNER_TEMP/pg.log" -w start
       - name: Node tests + lcov

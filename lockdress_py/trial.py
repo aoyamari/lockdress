@@ -129,21 +129,20 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--out", type=Path, required=True)
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
     from .paths import safe_path
-    for name in ("ledger", "out", "migration"):
-        if getattr(args, name, None) is not None:
-            setattr(args, name, safe_path(getattr(args, name)))
     if args.cmd == "step":
-        print(json.dumps(do_step(Ledger(args.ledger), args.out, args.migration, args.scale, args.profile, args.step)))
+        ledger, out, migration = safe_path(args.ledger), safe_path(args.out), safe_path(args.migration)
+        print(json.dumps(do_step(Ledger(ledger), out, migration, args.scale, args.profile, args.step)))
     elif args.cmd == "sweep":
         print(json.dumps({"swept_clones": sweep(_cfg("100k"))}))
     else:
-        led = Ledger(args.ledger)
+        ledger, out = safe_path(args.ledger), safe_path(args.out)
+        led = Ledger(ledger)
         cfg = _cfg("100k")
         res = {**audit(led.records()), "orphan_clones": [c for c in D.list_clones(cfg) if c.startswith(PREFIX)],
                "orphan_processes": orphan_processes(), "orphan_backends": orphan_backends(cfg),
                "stable": stable_summary(led)}
-        args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / "audit.json").write_text(json.dumps(res, indent=2))
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "audit.json").write_text(json.dumps(res, indent=2))
         print(json.dumps(res))
     return 0
 
