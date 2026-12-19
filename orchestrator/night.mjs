@@ -115,14 +115,15 @@ const branch = opts["heartbeat-branch"];
 async function heartbeat(label) {
   const t0 = Date.now();
   const { code, so, se } = await runPy(["-m", "lockdress_py.night", "heartbeat", "--branch", branch, "--name", opts.name,
-    "--run-dir", out, "--label", label]);
+    "--run-dir", out, "--label", label, "--ledger", ledger]);
   let r;
   try {
     r = JSON.parse(so.trim().split("\n").pop());
   } catch {
-    r = { pushed: false, error: `rc=${code}: ${se.slice(-300)}` };
+    r = { pushed: false, ran: true, error: `rc=${code}: ${se.slice(-300)}` };
   }
-  events({ event: "heartbeat", label, pushed: !!r.pushed, commit: r.commit, error: r.error, ms: Date.now() - t0 });
+  // ran === false: this heartbeat is already `done` in the ledger (resume replay), nothing was committed or pushed
+  if (r.ran !== false) events({ event: "heartbeat", label, pushed: !!r.pushed, commit: r.commit, error: r.error, ms: Date.now() - t0 });
   return r;
 }
 
@@ -135,8 +136,8 @@ const heartbeatTool = tool({
   async execute(input) {
     const t0 = Date.now();
     const r = await heartbeat(input.label);
-    events({ event: "step", key: `heartbeat|${input.label}`, step: input.step, ran: true, ms: Date.now() - t0, disk_free_gb: diskFreeGb(), pushed: !!r.pushed });
-    return { pushed: !!r.pushed };
+    events({ event: "step", key: r.key ?? `night|heartbeat|${input.label}`, step: input.step, ran: r.ran !== false, ms: Date.now() - t0, disk_free_gb: diskFreeGb(), pushed: !!r.pushed });
+    return { pushed: !!r.pushed, ran: r.ran !== false };
   },
 });
 

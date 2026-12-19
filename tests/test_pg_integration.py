@@ -153,3 +153,34 @@ def test_night_steps_lane_verifier_and_morning_report(cfg, tmp_path):
     assert good["ok"] and good["identical"] and good["static"] == "safe"
     bad = verify(ROOT / "corpus/c03_fk_validate/reference_rewrite.py")  # a different migration: must be rejected
     assert not bad["ok"] and not bad["identical"]
+
+
+def test_drop_and_clone_survive_live_sessions(cfg):
+    """Real server: a session left on a clone (or on the template) no longer breaks drop/clone."""
+    D.clone(cfg, "ldtest_race")
+    straggler = D.connect(cfg, "ldtest_race", "lockdress-test-straggler")
+    D.drop(cfg, "ldtest_race")
+    assert "ldtest_race" not in D.list_clones(cfg)
+    with pytest.raises(psycopg.OperationalError):
+        straggler.execute("SELECT 1")
+    on_tpl = D.connect(cfg, cfg.template, "lockdress-test-on-template")
+    try:
+        D.clone(cfg, "ldtest_race")  # CREATE DATABASE ... TEMPLATE needs the template idle: sessions are terminated
+        assert "ldtest_race" in D.list_clones(cfg)
+    finally:
+        on_tpl.close()
+        D.drop(cfg, "ldtest_race")
+    D.drop(cfg, "ldtest_never_created")  # missing database: no error
+
+
+def test_load_run_quiesces_traffic_before_drop_on_error(cfg, tmp_path, monkeypatch):
+    """An exception mid run (pgbench + sampler + holder live) still leaves no session and no clone behind."""
+    def boom(*a, **k):
+        raise RuntimeError("migration exploded")
+    monkeypatch.setattr(R, "upgrade", boom)
+    adir = _corpus_dir(tmp_path, "c10_safe_cic")
+    with pytest.raises(RuntimeError, match="exploded"):
+        R.load_run(cfg, adir, "idle", tmp_path / "run", R.LoadOpts(rows=100_000, clients=8, migrate_at_s=1.0, hold_s=2.0))
+    assert "ldtest_load_idle" not in D.list_clones(cfg)
+    with D.connect(cfg, "postgres") as c:
+        assert c.execute("SELECT count(*) FROM pg_stat_activity WHERE datname = 'ldtest_load_idle'").fetchone()[0] == 0

@@ -137,9 +137,50 @@ def list_clones(cfg: Config) -> list[str]:
     return sorted(r[0] for r in rows if guard.is_clone(r[0]))
 
 
+DROP_ATTEMPTS = 6
+RETRY_PAUSE_S = 0.75
+TERMINATE_SQL = ("SELECT pg_terminate_backend(pid, %s) FROM pg_stat_activity "
+                 "WHERE datname = %s AND pid <> pg_backend_pid()")
+TERMINATE_WAIT_MS = 3000
+
+
+def _retry_in_use(what: Callable[[], None], attempts: int, pause: float, sleep: Callable[[float], None]) -> int:
+    """Run `what`, retrying only on ObjectInUse (a session still attached). Returns the attempt that succeeded."""
+    for i in range(1, attempts + 1):
+        try:
+            what()
+            return i
+        except psycopg.errors.ObjectInUse:
+            if i == attempts:
+                raise
+            sleep(pause)
+    raise ValueError("attempts must be >= 1")
+
+
+def _terminate(c: psycopg.Connection, db: str) -> None:
+    """Terminate every other session on `db` and wait (up to 3 s each) until it is really gone."""
+    c.execute(TERMINATE_SQL, (TERMINATE_WAIT_MS, db))
+
+
+def drop_on(c: psycopg.Connection, db: str, attempts: int = DROP_ATTEMPTS, pause: float = RETRY_PAUSE_S,
+            sleep: Callable[[float], None] = time.sleep) -> int:
+    """Race-free drop: refuse new connections, terminate the existing ones, then DROP ... WITH (FORCE). A traffic
+    backend that takes longer than FORCE's own 5 s grace to exit raises ObjectInUse: retried a few times."""
+    ident = sql.Identifier(db)
+
+    def once() -> None:
+        try:
+            c.execute(sql.SQL("ALTER DATABASE {} WITH ALLOW_CONNECTIONS false").format(ident))
+        except psycopg.errors.InvalidCatalogName:
+            return  # nothing to drop
+        _terminate(c, db)
+        c.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(ident))
+    return _retry_in_use(once, attempts, pause, sleep)
+
+
 def drop(cfg: Config, db: str) -> None:
     with connect(cfg, "postgres") as c:
-        c.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(db)))
+        drop_on(c, db)
 
 
 def drop_all_clones(cfg: Config) -> list[str]:
@@ -159,9 +200,20 @@ def clone(cfg: Config, db: str, template: str | None = None) -> None:
         raise ValueError(f"refusing to (re)create {db!r}: clone names must start with {guard.CLONE_PREFIXES}")
     disk_check(cfg)
     with connect(cfg, "postgres") as c:
-        c.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(db)))
-        c.execute(sql.SQL("CREATE DATABASE {} TEMPLATE {} STRATEGY = FILE_COPY")
-                  .format(sql.Identifier(db), sql.Identifier(template or cfg.template)))
+        drop_on(c, db)
+        create_clone_on(c, db, template or cfg.template)
+
+
+def create_clone_on(c: psycopg.Connection, db: str, template: str, attempts: int = DROP_ATTEMPTS,
+                    pause: float = RETRY_PAUSE_S, sleep: Callable[[float], None] = time.sleep) -> int:
+    """CREATE DATABASE ... TEMPLATE fails with ObjectInUse while anything is connected to the template:
+    terminate those sessions and retry."""
+    stmt = sql.SQL("CREATE DATABASE {} TEMPLATE {} STRATEGY = FILE_COPY").format(sql.Identifier(db), sql.Identifier(template))
+
+    def once() -> None:
+        _terminate(c, template)
+        c.execute(stmt)
+    return _retry_in_use(once, attempts, pause, sleep)
 
 
 def seed_template(cfg: Config, scale: str, force: bool = False) -> dict[str, Any]:

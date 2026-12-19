@@ -83,8 +83,9 @@ def test_heartbeat_rejects_bad_input(repo, tmp_path):
     assert res["pushed"] is False and "nothing to commit" in res["error"]
 
 
-def test_night_cli_heartbeat_never_raises(capsys):
-    assert N.main(["heartbeat", "--branch", "main", "--name", "x", "--run-dir", "runs", "--label", "t"]) is None
+def test_night_cli_heartbeat_never_raises(capsys, tmp_path):
+    assert N.main(["heartbeat", "--branch", "main", "--name", "x", "--run-dir", str(tmp_path), "--label", "t",
+                   "--ledger", str(tmp_path / "ledger.jsonl")]) is None
     out = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert out["pushed"] is False and "bad heartbeat branch" in out["error"]
 
@@ -110,7 +111,7 @@ def test_verify_run_checks(tmp_path):
         _ev("start", 0, git_head="abc", git_dirty=False, corpus_sha256={"a": "1", "b": "2"}, tirion_rewrite_sha256={"b": "2"}),
         _ev("step", 50_000, key="k1", ms=49_500, injected_crash=True),
         _ev("step", 100_000, key="k2", ms=49_800),
-        _ev("heartbeat", 100_500, pushed=True), _ev("heartbeat", 100_700, pushed=False),
+        _ev("heartbeat", 100_500, label="i1", pushed=True), _ev("heartbeat", 100_700, label="final", pushed=False),
         _ev("step", 101_000, key="heartbeat|i1", ms=1_000),
         _ev("end", 101_000, status="succeeded"),
     ], [{"key": "k1", "status": "started"}, {"key": "k1", "status": "done", "result": {}},
@@ -124,19 +125,20 @@ def test_verify_run_checks(tmp_path):
     assert res["timing"]["busy_ratio"] >= 0.99 and res["timing"]["max_gap_seconds"] == 0.5
     assert res["unique_steps"] == 3 and res["injected_crash_steps"] == 1 and res["end_status"] == "succeeded"
     assert res["deadline_skips"] == 2 and res["tirion"]["skipped_deadline"] == 1 and res["tirion"]["verified_ok"] == 1
-    assert res["heartbeats"] == {"attempts": 2, "pushed": 1, "failed": 1}
+    assert res["heartbeats"] == {"attempts": 2, "pushed": 1, "replayed_labels": [], "failed": 1}
     assert res["provenance"] == {"git_head": "abc", "git_dirty": False, "corpus_files": 2, "tirion_rewrites": 1}
 
     bad = tmp_path / "runs" / "bad"
     _write_run(bad, [_ev("start", 0), _ev("step", 10_000, key="k", ms=10_000), _ev("step_failed", 200_000, key="x", ms=1_000),
-                     _ev("step", 400_000, key="k2", ms=10_000), _ev("supervisor", 400_001, what="restart")],
+                     _ev("step", 400_000, key="k2", ms=10_000), _ev("supervisor", 400_001, what="restart"),
+                     _ev("heartbeat", 400_002, label="i1", pushed=True), _ev("heartbeat", 400_003, label="i1", pushed=True)],
                [{"key": "k", "status": "done", "result": {}}, {"key": "k", "status": "done", "result": {}}])
     (root / "lockdress_py" / "night.py").write_text("import time\ntime.sleep(1)\n")
     r2 = V.verify(bad, root)
     assert not r2["ok"] and r2["checks"]["duplicate_done_keys"]["keys"] == ["k"]
     assert r2["checks"]["sleep_uses"]["where"] == ["lockdress_py/night.py:2"]
     assert r2["checks"]["max_gap_seconds"]["value"] > 120 and r2["checks"]["busy_ratio"]["ok"] is False
-    assert r2["failed_steps"] == 1 and r2["supervisor_restarts"] == 1
+    assert r2["failed_steps"] == 1 and r2["supervisor_restarts"] == 1 and r2["heartbeats"]["replayed_labels"] == ["i1"]
     assert V.timing([])["busy_ratio"] == 0.0
     assert V.verify(tmp_path / "runs" / "none", root)["checks"]["max_gap_seconds"]["ok"] is False
 

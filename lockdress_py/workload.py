@@ -9,7 +9,7 @@ The sampler counts only *traffic* backends waiting on a lock; the migration's ow
 from __future__ import annotations
 
 import json
-import signal
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -102,14 +102,26 @@ def pgbench(cfg: Config, db: str, d: Path, rows: int, clients: int = 8, seconds:
                   "-h", cfg.host, "-p", str(cfg.port), "-U", cfg.user, db], log=d / "pgbench.txt", cwd=d)  # -d = --debug
 
 
-def stop(proc) -> None:
-    if proc.poll() is None:
-        proc.send_signal(signal.SIGINT)
-        try:
-            proc.wait(10)
-        except Exception:  # noqa: BLE001 - last resort
-            proc.kill()
-            proc.wait()
+def stop(proc, grace_s: float = 10) -> None:
+    """terminate -> wait -> kill -> wait: the process (and with it its connections) is gone when this returns."""
+    if proc is None or proc.poll() is not None:
+        return
+    proc.terminate()
+    try:
+        proc.wait(grace_s)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait(grace_s)
+
+
+def quiesce(bench, sampler: Sampler | None, holder: Holder | None, hold_s: float) -> None:
+    """Stop every source of traffic on a clone (pgbench, sampler, lock holder) before it is dropped.
+    Safe to call twice and on a half-started run."""
+    stop(bench)
+    if sampler is not None and sampler.is_alive():
+        sampler.finish()
+    if holder is not None and holder.is_alive():
+        holder.join(hold_s + 5)
 
 
 def read_pgbench_logs(d: Path) -> list[str]:

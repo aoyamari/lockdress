@@ -211,6 +211,21 @@ def do_crash(ledger: Ledger, out: Path, corpus_dir: Path, slug: str, scale: str,
     return {"key": crash_key(slug, scale, rewrites), "ran": ran, "verdict": result["verdict"]}
 
 
+def heartbeat_key(label: str) -> str:
+    return f"night|heartbeat|{label}"
+
+
+def do_heartbeat(ledger: Ledger, repo: Path, branch: str, name: str, run_dir: Path, label: str,
+                 beat=None) -> dict[str, Any]:
+    """Ledger-guarded heartbeat: Omega re-invokes finished tool steps on resume, and a heartbeat that is already
+    `done` must not commit + push again. A failed push is still `done` (the next heartbeat pushes the backlog)."""
+    if beat is None:
+        from .heartbeat import safe_heartbeat as beat
+    k = heartbeat_key(label)
+    result, ran = ledger.run(k, lambda: beat(repo, branch, name, run_dir, label))
+    return {**result, "key": k, "ran": ran}
+
+
 def sweep() -> list[str]:
     cfg = _cfg("100k")
     gone = [c for c in D.list_clones(cfg) if c.startswith(PREFIX)]
@@ -244,6 +259,7 @@ def main(argv: list[str] | None = None) -> None:
     h.add_argument("--name", required=True)
     h.add_argument("--run-dir", type=Path, required=True)
     h.add_argument("--label", default="beat")
+    h.add_argument("--ledger", type=Path, required=True)
     r = sub.add_parser("report")
     r.add_argument("--ledger", type=Path, required=True)
     r.add_argument("--out", type=Path, required=True)
@@ -253,8 +269,8 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps({"swept_clones": sweep()}))
         return
     if args.cmd == "heartbeat":
-        from .heartbeat import safe_heartbeat
-        print(json.dumps(safe_heartbeat(D.ROOT, args.branch, args.name, safe_path(args.run_dir), args.label)))
+        print(json.dumps(do_heartbeat(Ledger(safe_path(args.ledger)), D.ROOT, args.branch, args.name,
+                                      safe_path(args.run_dir), args.label)))
         return
     led, out = Ledger(safe_path(args.ledger)), safe_path(args.out)
     if args.cmd == "report":

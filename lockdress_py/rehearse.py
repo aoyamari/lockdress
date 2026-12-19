@@ -47,6 +47,7 @@ def load_run(cfg: D.Config, alembic_dir: Path, profile: str, d: Path, opts: Load
     d.mkdir(parents=True, exist_ok=True)
     db = db or f"{cfg.prefix}_load_{profile}"
     D.clone(cfg, db)
+    sampler = bench = holder = None
     try:
         with D.connect(cfg, db) as c:
             nodes_before = D.relfilenodes(cfg, c)
@@ -76,6 +77,7 @@ def load_run(cfg: D.Config, alembic_dir: Path, profile: str, d: Path, opts: Load
         (d / "run.json").write_text(json.dumps(res, indent=2))
         return res
     finally:
+        W.quiesce(bench, sampler, holder, opts.hold_s)  # no traffic left on the clone, even after an exception
         D.drop(cfg, db)
 
 

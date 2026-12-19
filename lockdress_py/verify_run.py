@@ -115,6 +115,7 @@ def verify(run_dir: Path, root: Path) -> dict[str, Any]:
                               and (r.get("result") or {}).get("skipped") == "deadline"),
         "tirion": tirion_summary(records),
         "heartbeats": {"attempts": len(beats), "pushed": sum(1 for b in beats if b.get("pushed")),
+                       "replayed_labels": sorted(k for k, n in Counter(b.get("label") for b in beats).items() if n > 1),
                        "failed": sum(1 for b in beats if not b.get("pushed"))},
         "provenance": {"git_head": start.get("git_head"), "git_dirty": start.get("git_dirty"),
                        "corpus_files": len(start.get("corpus_sha256") or {}),
