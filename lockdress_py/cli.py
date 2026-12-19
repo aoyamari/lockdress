@@ -1,8 +1,12 @@
 """lockdress CLI.
 
-  lockdress rehearse <alembic dir> [--crash client,client-check,postmaster] ...   -> report.json + report.md, exit 1 on FAIL
-  lockdress preflight --db <name>                                                -> exit 3 if any invalid index
-  lockdress lint <migration.py>...                                               -> exit 1 on findings
+  lockdress seed [--scale 100k|1m] [--force]                     -> template DBs lockdress_tpl_100k / lockdress_tpl_1m
+  lockdress rehearse <alembic dir> [--profiles oltp,longread,idle] [--crash client-check,client,postmaster,createdb]
+                                                                  -> report.json + report.md, exit 1 on FAIL
+  lockdress corpus [--scale 1m] [--rewrites reference|tirion]     -> corpus matrix report
+  lockdress preflight --db <name>                                 -> exit 3 if any invalid index
+  lockdress lint <migration.py>...                                -> exit 1 on findings
+  lockdress clean                                                 -> drop every throwaway clone
 """
 from __future__ import annotations
 
@@ -12,6 +16,7 @@ from pathlib import Path
 
 EXIT_FAIL = 1
 EXIT_INVALID_INDEX = 3
+EXIT_DISK = 4
 
 
 def _conn_args(p: argparse.ArgumentParser) -> None:
@@ -20,36 +25,62 @@ def _conn_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--user")
 
 
-def _cfg(args: argparse.Namespace, alembic_dir: Path):
-    from .rehearse import Config
-    cfg = Config(alembic_dir=alembic_dir)
+def _scale_template(scale: str) -> str:
+    from .db import TEMPLATES
+    return TEMPLATES[scale][0]
+
+
+def _cfg(args: argparse.Namespace):
+    from .db import Config
+    from .rehearse import split_cmd
+    cfg = Config()
     for k in ("host", "port", "user"):
         if getattr(args, k, None):
             setattr(cfg, k, getattr(args, k))
+    if getattr(args, "scale", None):
+        cfg.template = _scale_template(args.scale)
+    if getattr(args, "template", None):
+        cfg.template = args.template
+    if getattr(args, "pg_ctl", None):
+        cfg.pg_ctl_cmd = split_cmd(args.pg_ctl)
+    if getattr(args, "prefix", None):
+        cfg.prefix = args.prefix
     return cfg
+
+
+def _csv(s: str) -> list[str]:
+    return [x.strip() for x in s.split(",") if x.strip()]
 
 
 def parse(argv: list[str]) -> argparse.Namespace:
     ap = argparse.ArgumentParser(prog="lockdress")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
+    s = sub.add_parser("seed", help="create the template DBs (generate_series + ANALYZE)")
+    s.add_argument("--scale", choices=["100k", "1m"], action="append", dest="scales")
+    s.add_argument("--force", action="store_true")
+    _conn_args(s)
+
     r = sub.add_parser("rehearse", help="dress-rehearse an Alembic dir on clones of a template DB")
     r.add_argument("alembic_dir", type=Path)
-    r.add_argument("--template", default="tpl_1m")
-    r.add_argument("--table", default="orders", help="table the workload hits and the sampler watches")
-    r.add_argument("--schema", action="append", dest="schemas", help="schema(s) to fingerprint (default public)")
-    r.add_argument("--workload", type=Path, help="pgbench script (default rehearsal/pgbench_orders.sql)")
-    r.add_argument("--clients", type=int, default=8)
-    r.add_argument("--duration", type=int, default=14, help="seconds of pgbench traffic")
-    r.add_argument("--migrate-at", type=float, default=3.0, help="seconds into the traffic the migration starts")
-    r.add_argument("--crash", default="", help="comma list: client, client-check, postmaster")
-    r.add_argument("--pg-ctl", help="command that runs pg_ctl for this server (postmaster crash), e.g. 'scripts/pg.sh pg_ctl'")
-    r.add_argument("--alembic", help="alembic command (default .venv/bin/alembic)")
-    r.add_argument("--pgbench", help="pgbench command (default scripts/pg.sh pgbench)")
-    r.add_argument("--out", type=Path, help="report dir (default runs/rehearse/<alembic dir name>)")
-    r.add_argument("--prefix", default="ld", help="prefix of the throwaway DB names")
-    r.add_argument("--keep", action="store_true", help="keep throwaway DBs")
+    r.add_argument("--scale", choices=["100k", "1m"], default="100k")
+    r.add_argument("--template", help="template DB (overrides --scale)")
+    r.add_argument("--profiles", default="oltp", help="comma list: oltp, longread, idle")
+    r.add_argument("--crash", default="", help="comma list: client-check, client, postmaster, createdb")
+    r.add_argument("--pg-ctl", help="command that runs pg_ctl for this server, e.g. 'scripts/pg.sh pg_ctl'")
+    r.add_argument("--out", type=Path)
+    r.add_argument("--prefix", default="ld")
     _conn_args(r)
+
+    c = sub.add_parser("corpus", help="run the curated corpus matrix")
+    c.add_argument("--dir", type=Path, default=Path("corpus"))
+    c.add_argument("--scale", choices=["100k", "1m"], default="1m")
+    c.add_argument("--profiles", default="oltp,longread,idle")
+    c.add_argument("--rewrites", choices=["reference", "tirion"], default="reference")
+    c.add_argument("--only", default="", help="comma list of corpus slugs")
+    c.add_argument("--out", type=Path, default=Path("runs/corpus"))
+    c.add_argument("--prefix", default="ld")
+    _conn_args(c)
 
     f = sub.add_parser("preflight", help="refuse to migrate/stamp while invalid indexes exist")
     f.add_argument("--db", required=True)
@@ -57,53 +88,84 @@ def parse(argv: list[str]) -> argparse.Namespace:
 
     lt = sub.add_parser("lint", help="static check of Alembic migration files")
     lt.add_argument("files", nargs="+", type=Path)
+
+    cl = sub.add_parser("clean", help="drop every throwaway clone (ld_*, ldtest_*, ldplug_*)")
+    _conn_args(cl)
     return ap.parse_args(argv)
+
+
+def _lint(args) -> int:
+    from .lint import classify, lint_source
+    n = 0
+    for fp in args.files:
+        found = lint_source(fp.read_text())
+        for x in found:
+            print(f"{fp}:{x.line}: {x.rule} {x.message}")
+        print(f"{fp}: {classify(found)}")
+        n += len(found)
+    return EXIT_FAIL if n else 0
+
+
+def _preflight(args) -> int:
+    from .rehearse import preflight
+    inv = preflight(_cfg(args), args.db)
+    if inv:
+        print(f"REFUSE: invalid index(es) in {args.db}: {', '.join(inv)}. "
+              "DROP INDEX CONCURRENTLY them (or REINDEX CONCURRENTLY) before upgrade/stamp.")
+        return EXIT_INVALID_INDEX
+    print(f"ok: no invalid indexes in {args.db}")
+    return 0
+
+
+def _rehearse(args) -> int:
+    from .crash import CRASH_MODES
+    from .rehearse import LoadOpts, rehearse, rows_of
+    from .workload import PROFILES
+    crashes, profiles = _csv(args.crash), _csv(args.profiles)
+    bad = [x for x in crashes if x not in CRASH_MODES] + [x for x in profiles if x not in PROFILES]
+    if bad:
+        print(f"unknown crash mode/profile: {', '.join(bad)}; crash modes {', '.join(CRASH_MODES)}; "
+              f"profiles {', '.join(PROFILES)}", file=sys.stderr)
+        return 2
+    cfg = _cfg(args)
+    alembic_dir = args.alembic_dir.resolve()
+    out = (args.out or Path("runs/rehearse") / alembic_dir.name).resolve()
+    report = rehearse(cfg, alembic_dir, out, LoadOpts(rows=rows_of(cfg.template), profiles=profiles), crashes)
+    print(f"{report['verdict']}  {out / 'report.md'}")
+    for r in report["reasons"]:
+        print(f"  - {r}")
+    return 0 if report["verdict"] == "PASS" else EXIT_FAIL
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse(sys.argv[1:] if argv is None else argv)
     if args.cmd == "lint":
-        from .lint import lint_source
-        n = 0
-        for fp in args.files:
-            for x in lint_source(fp.read_text()):
-                print(f"{fp}:{x.line}: {x.rule} {x.message}")
-                n += 1
-        return EXIT_FAIL if n else 0
-
-    if args.cmd == "preflight":
-        from .rehearse import preflight
-        inv = preflight(_cfg(args, Path(".")), args.db)
-        if inv:
-            print(f"REFUSE: invalid index(es) in {args.db}: {', '.join(inv)}. "
-                  "DROP INDEX CONCURRENTLY them (or REINDEX CONCURRENTLY) before upgrade/stamp.")
-            return EXIT_INVALID_INDEX
-        print(f"ok: no invalid indexes in {args.db}")
-        return 0
-
-    from .rehearse import CRASH_MODES, rehearse, split_cmd
-    cfg = _cfg(args, args.alembic_dir.resolve())
-    crashes = [c.strip() for c in args.crash.split(",") if c.strip()]
-    bad = [c for c in crashes if c not in CRASH_MODES]
-    if bad:
-        print(f"unknown crash mode(s): {', '.join(bad)}; pick from {', '.join(CRASH_MODES)}", file=sys.stderr)
-        return 2
-    cfg.template, cfg.table, cfg.crashes = args.template, args.table, crashes
-    cfg.clients, cfg.duration_s, cfg.migrate_at_s, cfg.prefix, cfg.keep = (
-        args.clients, args.duration, args.migrate_at, args.prefix, args.keep)
-    if args.schemas:
-        cfg.schemas = args.schemas
-    if args.workload:
-        cfg.workload = args.workload
-    cfg.pg_ctl_cmd = split_cmd(args.pg_ctl)
-    cfg.alembic_cmd = split_cmd(args.alembic) or cfg.alembic_cmd
-    cfg.pgbench_cmd = split_cmd(args.pgbench) or cfg.pgbench_cmd
-    cfg.out = (args.out or cfg.out / cfg.alembic_dir.name).resolve()
-    report = rehearse(cfg)
-    print(f"{report['verdict']}  {cfg.out / 'report.md'}")
-    for r in report["reasons"]:
-        print(f"  - {r}")
-    return 0 if report["verdict"] == "PASS" else EXIT_FAIL
+        return _lint(args)
+    from .guard import DiskLow
+    try:
+        if args.cmd == "preflight":
+            return _preflight(args)
+        if args.cmd == "seed":
+            from .db import seed_template
+            for scale in args.scales or ["100k", "1m"]:
+                print(seed_template(_cfg(args), scale, force=args.force))
+            return 0
+        if args.cmd == "clean":
+            from .db import drop_all_clones
+            print("dropped:", ", ".join(drop_all_clones(_cfg(args))) or "none")
+            return 0
+        if args.cmd == "corpus":
+            from .corpus import run_corpus
+            from .rehearse import LoadOpts, rows_of
+            cfg = _cfg(args)
+            rep = run_corpus(cfg, args.dir.resolve(), args.out.resolve(),
+                             LoadOpts(rows=rows_of(cfg.template), profiles=_csv(args.profiles)), args.rewrites, _csv(args.only))
+            print(f"{rep['summary']}  {args.out / 'report.md'}")
+            return 0 if rep["ok"] else EXIT_FAIL
+        return _rehearse(args)
+    except DiskLow as e:
+        print(f"DISK GUARD: {e}", file=sys.stderr)
+        return EXIT_DISK
 
 
 if __name__ == "__main__":
