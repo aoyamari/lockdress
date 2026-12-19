@@ -1,0 +1,5 @@
+invalid indexes detected: none
+index after drop: present valid=t ready=t
+retry #1 rc=0 index=present valid=t ready=t version=0001
+retry #2 (idempotent) rc=0 index=present valid=t ready=t version=0001
+fingerprint: schema_md5 348e0fe792ce467d571cf9b6c091c163 12

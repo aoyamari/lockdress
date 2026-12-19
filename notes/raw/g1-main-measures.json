@@ -1,0 +1,2 @@
+{"component":{"id":"AaKMkLEosHh71aiL0-r4","key":"aoyamari_lockdress","name":"lockdress","qualifier":"TRK","measures":[{"metric":"coverage","value":"96.6","bestValue":false},{"metric":"bugs","value":"0","bestValue":true},{"metric":"code_smells","value":"0","bestValue":true},{"metric":"ncloc","value":"108"},{"metric":"vulnerabilities","value":"0","bestValue":true}]}}
+HTTP 200

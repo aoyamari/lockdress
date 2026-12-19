@@ -1,0 +1,17 @@
+phase at crash: building index: scanning table
+index before crash: present valid=f ready=f
+postmaster stopped -m immediate
+alembic client exit rc=1 (sqlalchemy.exc.PendingRollbackError: Can't reconnect until invalid transaction is rolled back.  Please rollback() fully )
+restart incl. crash recovery: 899 ms
+  log: 2026-12-19 04:41:56.739 UTC [255805] LOG:  database system was interrupted; last known up at 2026-12-19 04:41:48 UTC
+  log: 2026-12-19 04:41:57.095 UTC [255805] LOG:  redo done at 0/4863FD10 system usage: CPU: user: 0.03 s, system: 0.06 s, elapsed: 0.10 s
+  log: 2026-12-19 04:41:57.208 UTC [255802] LOG:  database system is ready to accept connections
+index after restart: present valid=f ready=f
+alembic_version after restart: <empty>
+invalid indexes detected: ix_orders_customer_created
+DROP INDEX
+dropped concurrently: ix_orders_customer_created
+index after drop: absent
+retry #1 rc=0 index=present valid=t ready=t version=0001
+retry #2 (idempotent) rc=0 index=present valid=t ready=t version=0001
+fingerprint: schema_md5 348e0fe792ce467d571cf9b6c091c163 12

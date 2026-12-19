@@ -1,0 +1,9 @@
+client_connection_check_interval=500ms
+phase before kill: waiting for writers before build
+index before kill: present valid=f ready=f
+alembic client killed (pid 255281, kill -9)
+CIC backend 2s after client death: 
+blocker released
+CIC backend 4s after release: 
+index after: present valid=f ready=f
+alembic_version after: <empty>

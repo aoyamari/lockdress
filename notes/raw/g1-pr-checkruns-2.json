@@ -1,0 +1,2 @@
+{"app":"sonarqubecloud","completed_at":"2026-12-19T04:38:18Z","conclusion":"failure","head_sha":"6231c255afb2198c880f6b44f5b119075e1ea8ce","name":"SonarCloud Code Analysis","title":"Quality Gate failed"}
+{"app":"github-actions","completed_at":"2026-12-19T04:38:20Z","conclusion":"success","head_sha":"6231c255afb2198c880f6b44f5b119075e1ea8ce","name":"test-and-scan","title":null}

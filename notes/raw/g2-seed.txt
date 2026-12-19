@@ -1,0 +1,5 @@
+tpl_1m seed+analyze: 7.336444537 s, rows 1000000, size 123 MB
+tpl_100k seed+analyze: .937270068 s, rows 100000, size 19 MB
+clone from tpl_100k: 160.197671000 ms; drop force: 99.129584000 ms
+clone from tpl_1m: 599.348597000 ms; drop force: 74.139772000 ms
+exists after: 0

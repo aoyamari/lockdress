@@ -1,0 +1,11 @@
+== v1_plain migration 1837 ms
+schema_md5 348e0fe792ce467d571cf9b6c091c163 12
+data_md5 e0fb6f73019b8c11f28226c5c5468845 1000000
+alembic_version 0001 1
+== v2_cic migration 2305 ms
+schema_md5 348e0fe792ce467d571cf9b6c091c163 12
+data_md5 e0fb6f73019b8c11f28226c5c5468845 1000000
+alembic_version 0001 1
+IDENTICAL: schema+data+version
+baseline tpl_1m (no index): CREATE TABLE
+baseline tpl_1m (no index): schema_md5 3c35363656679bef84d397b57e561251 11

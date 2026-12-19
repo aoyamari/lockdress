@@ -1,0 +1,14 @@
+--- trap: naive retry of v2 (IF NOT EXISTS) on invalid index
+naive retry rc=0 index=present valid=f ready=f version=0001
+SET
+NOTICE:  relation "ix_orders_customer_created" already exists, skipping
+CREATE INDEX
+--- recovery: undo bad stamp, then detect/drop/retry
+stamped base, version=<empty>
+invalid indexes detected: ix_orders_customer_created
+DROP INDEX
+dropped concurrently: ix_orders_customer_created
+index after drop: absent
+retry #1 rc=0 index=present valid=t ready=t version=0001
+retry #2 (idempotent) rc=0 index=present valid=t ready=t version=0001
+fingerprint: schema_md5 348e0fe792ce467d571cf9b6c091c163 12

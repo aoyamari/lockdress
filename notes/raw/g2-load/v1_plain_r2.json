@@ -1,0 +1,17 @@
+{
+  "migration_ms": 2330,
+  "txns_total": 52258,
+  "txns_in_window": 13057,
+  "max_latency_ms": 985.7,
+  "txns_over_100ms": 8,
+  "txns_over_500ms": 8,
+  "samples": 136,
+  "sampler_errors": 0,
+  "samples_with_waiters": 10,
+  "blocked_backend_ms": 8000,
+  "max_waiters": 8,
+  "max_single_wait_ms": 930.4,
+  "strong_lock_modes_seen_on_orders": [
+    "ShareLock"
+  ]
+}
