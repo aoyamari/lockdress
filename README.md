@@ -2,8 +2,22 @@
 
 Overnight Postgres migration dress-rehearsal and lock/crash prover. Engine target v1: Alembic (Python).
 
-Status: Day 2 build + pre-night hardening (Night Shift hackathon). See `notes/PRE-NIGHT-READY.md`,
+Status: real overnight run `2026-12-20` done (results below). Earlier reports: `notes/PRE-NIGHT-READY.md`,
 `notes/DAY2-REPORT.md`, `notes/DAY1-REPORT.md`, `notes/SPIKE-REPORT.md`.
+
+## Real overnight result: `runs/2026-12-20`
+
+One supervised run on the build VPS, 1M-row Postgres 16, live pgbench traffic, 19 Dec 13:42 → 20:19 UTC
+([`verify.json`](runs/2026-12-20/verify.json) `ok: true`):
+
+- **6.61 h** wall clock, **99.73%** busy, largest gap between steps **0.67 s**, **0** supervisor restarts,
+  **0** failed steps, 0 duplicate `done` keys, 843 unique steps (364 skipped by the deadline, by design).
+- **32 live Tirion rewrites** (one per completed iteration): **25 verified OK / 7 rejected** by the two-clone +
+  3-profile verifier, **$0.4582** total (1.44M tokens in / 0.77M out).
+- **`squawk` blind spot:** it passes `c09_backfill_update` and `c11_safe_nullable_column`, yet the rehearsal measured
+  blocking (c09 47.5–185.7 s observed; c11 "safe" blocked 17–71 s in every iteration under longread/idle).
+- Morning report: [`runs/2026-12-20/morning-report.md`](runs/2026-12-20/morning-report.md). Heartbeat branch with
+  60/60 pushed commits: [`night/2026-12-20`](https://github.com/aoyamari/lockdress/tree/night/2026-12-20).
 
 ## For judges: one command (tested path first)
 
