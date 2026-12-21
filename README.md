@@ -1,9 +1,30 @@
 # Lockdress
 
+[Demo video](https://youtu.be/V-YWnv-SUIY) · [SonarCloud dashboard](https://sonarcloud.io/dashboard?id=aoyamari_lockdress&branch=main)
+
 Overnight Postgres migration dress-rehearsal and lock/crash prover. Engine target v1: Alembic (Python).
 
-Status: real overnight run `2026-12-20` done (results below). Earlier reports: `notes/PRE-NIGHT-READY.md`,
-`notes/DAY2-REPORT.md`, `notes/DAY1-REPORT.md`, `notes/SPIKE-REPORT.md`.
+## AI & Tooling Disclosure
+
+Tirion generated the six checked-in migration rewrites, the overnight candidates and the PR #5 repair.
+The live runs used a DeepSeek model through Tirion; the early Vertex/Gemini experiment is documented in
+[the spike report](notes/SPIKE-REPORT.md). Reference rewrites are hand-written, not Tirion output.
+Hermes Agent with OpenAI Codex assisted with the audit, implementation of the two-agent integration,
+tests and documentation. We do not attribute the entire codebase to Tirion.
+
+## Two-agent closed loop (separate from the overnight run)
+
+`orchestrator/closed-loop.mjs` runs two model-backed Omega `agentStep`s. **Publisher** requests a fresh
+Tirion rewrite of c02, compares two PostgreSQL clones and tests three traffic profiles before opening a PR.
+**Watcher** receives the PR number, SHA and replay key, then checks the same SHA in GitHub and SonarCloud.
+On a repairable red gate it invokes the Tirion fix lane and repeats verification. A green gate requires no fix.
+Neither agent merges. `main` requires SonarCloud Code Analysis, including for administrators.
+
+This is a live publisher for this repository, not the offline judge command. It needs the original c02 on
+`origin/main`, the seeded 1M template, GitHub write access, a configured SonarCloud project and the existing
+Tirion OpenAI-compatible profile. Set `TIRION_BIN` to an executable or put `tirion` on PATH. With the model
+credential loaded into the environment, use `node orchestrator/closed-loop.mjs YYYY-MM-DD-closed-loop`
+with a fresh date label. The adapters use private local configuration; never commit it or the model transcripts.
 
 ## Real overnight result: `runs/2026-12-20`
 
@@ -14,8 +35,11 @@ One supervised run on the build VPS, 1M-row Postgres 16, live pgbench traffic, 1
   **0** failed steps, 0 duplicate `done` keys, 843 unique steps (364 skipped by the deadline, by design).
 - **32 live Tirion rewrites** (one per completed iteration): **25 verified OK / 7 rejected** by the two-clone +
   3-profile verifier, **$0.4582** total (1.44M tokens in / 0.77M out).
-- **`squawk` blind spot:** it passes `c09_backfill_update` and `c11_safe_nullable_column`, yet the rehearsal measured
-  blocking (c09 47.5–185.7 s observed; c11 "safe" blocked 17–71 s in every iteration under longread/idle).
+- Squawk reported no violations on `c09_backfill_update` (47.5–185.7 s aggregate observed wait).
+  On `c11_safe_nullable_column` it **did warn** (`require-lock-timeout`, `require-statement-timeout`).
+  The archived report filters these generic rules; “clean” there does not mean zero warnings.
+  The worst longread/idle run per iteration measured **17–71 s aggregate observed wait** (sum across
+  blocked queries), not an outage of that length. Maximum wait for **one query: 8.85 s**.
 - Morning report: [`runs/2026-12-20/morning-report.md`](runs/2026-12-20/morning-report.md). Heartbeat branch with
   60/60 pushed commits: [`night/2026-12-20`](https://github.com/aoyamari/lockdress/tree/night/2026-12-20).
 
@@ -42,16 +66,14 @@ docker build -f docker/Dockerfile -t lockdress . && docker run --rm lockdress   
 
 ## Honest notes
 
-- **`orchestrator/*.mjs` sit outside `sonar.sources`** (Sonar scans `src`, `lockdress_py`, `examples`). The orchestrators
-  are thin Omega wiring; their behavior is proven by running them: `make plug-test` (kill -9 mid step, resume, audit),
-  the overnight drill (`scripts/night_drill.py`, kill -9 + resume, 0 completed steps repeated) and the pre-night smoke
-  run with `scripts/verify-run.py`. Their logic (ledger, heartbeat, verify, Tirion step, deadline) lives in Python under
-  `lockdress_py/`, which is scanned and unit tested.
+- Sonar scans `orchestrator/`, `src/`, `lockdress_py/` and `examples/`. The 6.61 h run predates the
+  two-agent publisher and produced no PR. Its database crash rehearsal is separate from the
+  [Omega kill-and-resume drill](notes/raw/day2/night-drill-2026-12-19-dry2.json).
 - **`pgbench -d` means `--debug`**, not "database". Day 2 passed it by mistake; at 1M rows that wrote ~10 MB of debug log
   per run (±33 GB over a night). Fixed in `3f301a6`.
 - **PR #1** is the Day 0 spike PR with an intentional code smell, kept open on purpose as evidence that the Sonar gate
   goes red (its CI job is green while the Sonar check-run is red). It will not be merged.
-- **PR #5 is a control / mutation test**, not an organic bug: Tirion's real rewrites (PR #2–#4) were already clean, so
+- **PR #5 is a controlled mutation test**, not an organic bug: Tirion's real rewrites (PR #2–#4) were already clean, so
   one Sonar-detectable defect (python:S1764) was seeded on purpose to prove the red → Tirion fix → green loop.
   The **organic** red → green on `main` is real: `68a61bd` turned the `main` gate red (pythonsecurity:S8705, python:S3516)
   and `5b49c53` fixed both in code (none accepted):
@@ -123,9 +145,11 @@ load runs) → fast-forward push → wait for the new head's check-run. At most 
 
 ## Overnight run and morning report
 
+Replace `YYYY-MM-DD-new` with a fresh run name; do not reuse an archived evidence directory.
+
 ```sh
 LOCKDRESS_NIGHT_DEADLINE_EPOCH=$(( $(date +%s) + 23400 )) \
-  scripts/run-night-supervised.sh --name 2026-12-20 --iterations 60 --scale 1m --heartbeat-branch night/2026-12-20
+  scripts/run-night-supervised.sh --name YYYY-MM-DD-new --iterations 60 --scale 1m --heartbeat-branch night/YYYY-MM-DD-new
 ```
 
 `orchestrator/night.mjs` runs, per iteration, every corpus entry, one fresh **Tirion rewrite** (rotating c01..c06,

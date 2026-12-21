@@ -1,6 +1,6 @@
 # Target app (publisher test bed)
 
-Three migrations as an application repo would hold them (copies of `corpus/c01`, `c03`, `c05` originals).
+Four sample migrations (`c01`, `c02`, `c03`, `c05`). c01 was rewritten by PR #2; c02 is the closed-loop target.
 `lockdress publish` opens one PR per verified rewrite that replaces a file here, on a deterministic branch
 `lockdress/<slug>-<base sha>`; the SonarCloud check-run on the PR head decides whether the Sonar fix lane runs.
 
