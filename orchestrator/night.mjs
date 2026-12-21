@@ -54,15 +54,16 @@ const diskFreeGb = () => {
   return Math.round((s.bavail * s.bsize) / 1e7) / 100;
 };
 const events = (rec) => appendFileSync(join(out, "events.jsonl"), JSON.stringify({ ...rec, ts: Date.now(), pid: process.pid }) + "\n");
-const git = (...a) => spawnSync("git", ["-C", ROOT, ...a], { encoding: "utf8" });
+const byName = (a, b) => a.localeCompare(b, "en");
+const git = (...a) => spawnSync("/usr/bin/git", ["-C", ROOT, ...a], { encoding: "utf8" });
 const sha256 = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");
 
 function provenance() {
   const corpus = {}, tirion = {};
-  for (const d of readdirSync(join(ROOT, "corpus")).sort()) {
+  for (const d of readdirSync(join(ROOT, "corpus")).sort(byName)) {
     const dir = join(ROOT, "corpus", d);
     if (!existsSync(join(dir, "meta.json"))) continue;
-    for (const f of readdirSync(dir).filter((x) => x.endsWith(".py")).sort()) {
+    for (const f of readdirSync(dir).filter((x) => x.endsWith(".py")).sort(byName)) {
       corpus[`corpus/${d}/${f}`] = sha256(join(dir, f));
       if (f === "tirion_rewrite.py") tirion[`corpus/${d}/${f}`] = corpus[`corpus/${d}/${f}`];
     }
@@ -141,8 +142,8 @@ const heartbeatTool = tool({
   },
 });
 
-const slugs = opts.slugs ? opts.slugs.split(",") : readdirSync(join(ROOT, "corpus")).filter((d) => /^c\d\d_/.test(d)).sort();
-const tirionSlugs = readdirSync(join(ROOT, "corpus")).filter((d) => /^c\d\d_/.test(d) && existsSync(join(ROOT, "corpus", d, "tirion_rewrite.py"))).sort();
+const slugs = opts.slugs ? opts.slugs.split(",") : readdirSync(join(ROOT, "corpus")).filter((d) => /^c\d\d_/.test(d)).sort(byName);
+const tirionSlugs = readdirSync(join(ROOT, "corpus")).filter((d) => /^c\d\d_/.test(d) && existsSync(join(ROOT, "corpus", d, "tirion_rewrite.py"))).sort(byName);
 const common = ["--ledger", ledger, "--out", out, "--scale", opts.scale];
 const nightArgs = (...a) => ["-m", "lockdress_py.night", ...a];
 const steps = [];
