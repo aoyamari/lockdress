@@ -10,6 +10,8 @@ function setup({badPr = false, pass = true, refuse = false} = {}) {
   const calls = [], requests = [], events = [];
   const provider = { id: 'test-only', supports: ['text'], async generate(req) {
     const first = requests.length === 0;
+    assert.equal(req.toolChoice, 'required');
+    assert.deepEqual(req.tools.map(t => t.name), [first ? 'rehearse_publish' : 'watch_gate']);
     requests.push(req.messages);
     if (refuse) return {content: 'Hold for review'};
     return {content: '', toolCalls: [{id: first ? 'call_a' : 'call_b',
