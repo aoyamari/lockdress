@@ -1,0 +1,240 @@
+{
+  "slug": "c02_unique_index_sql",
+  "label": "rewrite",
+  "pattern": "create-index",
+  "static": "rewrite",
+  "rules": [
+    "LD001"
+  ],
+  "repeat": 1,
+  "squawk": {
+    "available": true,
+    "rc": 0,
+    "version": "2.75.0",
+    "rules": [
+      "require-concurrent-index-creation",
+      "require-lock-timeout",
+      "require-statement-timeout"
+    ],
+    "hazard_rules": [
+      "require-concurrent-index-creation"
+    ],
+    "violations": [
+      {
+        "rule": "require-concurrent-index-creation",
+        "line": 6,
+        "message": "during normal index creation, table updates are blocked, but reads are still allowed"
+      },
+      {
+        "rule": "require-lock-timeout",
+        "line": 6,
+        "message": "missing `set lock_timeout` before potentially slow `share` lock operations"
+      },
+      {
+        "rule": "require-statement-timeout",
+        "line": 6,
+        "message": "missing `set statement_timeout` before potentially slow operations"
+      }
+    ]
+  },
+  "original": [
+    {
+      "profile": "oltp",
+      "rc": 0,
+      "load": {
+        "migration_ms": 1484,
+        "blocked_ms": 800,
+        "blocked_ms_observed": 542.5,
+        "blocked_ms_bound": 942.5,
+        "sample_interval_ms": 50,
+        "max_wait_ms": 68.8,
+        "blocked_queries": 8,
+        "max_concurrent_blocked": 8,
+        "migration_wait_ms": 0,
+        "txns": 10152,
+        "txns_in_window": 5171,
+        "p99_ms": 10.2,
+        "p99_window_ms": 10.2,
+        "max_latency_ms": 87.8,
+        "samples": 99,
+        "sampler_errors": 0,
+        "strong_locks": [
+          "customers ShareLock"
+        ]
+      },
+      "invalid_after": [],
+      "rewritten": [],
+      "holder_error": null,
+      "rep": 1
+    },
+    {
+      "profile": "longread",
+      "rc": 0,
+      "load": {
+        "migration_ms": 1442,
+        "blocked_ms": 800,
+        "blocked_ms_observed": 445.5,
+        "blocked_ms_bound": 845.5,
+        "sample_interval_ms": 50,
+        "max_wait_ms": 56.9,
+        "blocked_queries": 8,
+        "max_concurrent_blocked": 8,
+        "migration_wait_ms": 0,
+        "txns": 10684,
+        "txns_in_window": 4974,
+        "p99_ms": 8.5,
+        "p99_window_ms": 9.1,
+        "max_latency_ms": 104.6,
+        "samples": 99,
+        "sampler_errors": 0,
+        "strong_locks": [
+          "customers ShareLock"
+        ]
+      },
+      "invalid_after": [],
+      "rewritten": [],
+      "holder_error": null,
+      "rep": 1
+    },
+    {
+      "profile": "idle",
+      "rc": 0,
+      "load": {
+        "migration_ms": 1946,
+        "blocked_ms": 800,
+        "blocked_ms_observed": 605.6,
+        "blocked_ms_bound": 1005.6,
+        "sample_interval_ms": 50,
+        "max_wait_ms": 76.5,
+        "blocked_queries": 8,
+        "max_concurrent_blocked": 8,
+        "migration_wait_ms": 0,
+        "txns": 12090,
+        "txns_in_window": 6814,
+        "p99_ms": 8.5,
+        "p99_window_ms": 8.3,
+        "max_latency_ms": 99.3,
+        "samples": 109,
+        "sampler_errors": 0,
+        "strong_locks": [
+          "customers ShareLock"
+        ]
+      },
+      "invalid_after": [],
+      "rewritten": [],
+      "holder_error": null,
+      "rep": 1
+    }
+  ],
+  "rewrite_source": "tirion",
+  "rewrite_static": "safe",
+  "rewrite": [
+    {
+      "profile": "oltp",
+      "rc": 0,
+      "load": {
+        "migration_ms": 1743,
+        "blocked_ms": 0,
+        "blocked_ms_observed": 0,
+        "blocked_ms_bound": 0,
+        "sample_interval_ms": 50,
+        "max_wait_ms": 0.0,
+        "blocked_queries": 0,
+        "max_concurrent_blocked": 0,
+        "migration_wait_ms": 0,
+        "txns": 12988,
+        "txns_in_window": 7270,
+        "p99_ms": 8.8,
+        "p99_window_ms": 7.4,
+        "max_latency_ms": 23.6,
+        "samples": 104,
+        "sampler_errors": 0,
+        "strong_locks": [
+          "orders ExclusiveLock"
+        ]
+      },
+      "invalid_after": [],
+      "rewritten": [],
+      "holder_error": null,
+      "rep": 1
+    },
+    {
+      "profile": "longread",
+      "rc": 0,
+      "load": {
+        "migration_ms": 3901,
+        "blocked_ms": 0,
+        "blocked_ms_observed": 0,
+        "blocked_ms_bound": 0,
+        "sample_interval_ms": 50,
+        "max_wait_ms": 0.0,
+        "blocked_queries": 0,
+        "max_concurrent_blocked": 0,
+        "migration_wait_ms": 1850,
+        "txns": 17353,
+        "txns_in_window": 11894,
+        "p99_ms": 8.2,
+        "p99_window_ms": 8.1,
+        "max_latency_ms": 20.3,
+        "samples": 148,
+        "sampler_errors": 0,
+        "strong_locks": []
+      },
+      "invalid_after": [],
+      "rewritten": [],
+      "holder_error": null,
+      "rep": 1
+    },
+    {
+      "profile": "idle",
+      "rc": 0,
+      "load": {
+        "migration_ms": 1480,
+        "blocked_ms": 0,
+        "blocked_ms_observed": 0,
+        "blocked_ms_bound": 0,
+        "sample_interval_ms": 50,
+        "max_wait_ms": 0.0,
+        "blocked_queries": 0,
+        "max_concurrent_blocked": 0,
+        "migration_wait_ms": 0,
+        "txns": 14279,
+        "txns_in_window": 7161,
+        "p99_ms": 5.7,
+        "p99_window_ms": 5.7,
+        "max_latency_ms": 11.5,
+        "samples": 100,
+        "sampler_errors": 0,
+        "strong_locks": []
+      },
+      "invalid_after": [],
+      "rewritten": [],
+      "holder_error": null,
+      "rep": 1
+    }
+  ],
+  "verify": {
+    "rc": [
+      0,
+      0
+    ],
+    "schema_sha": [
+      "cb14a1185312b272f8a0220d2452bc654c5fda86c3bcf81f10f3f0b51d331789",
+      "cb14a1185312b272f8a0220d2452bc654c5fda86c3bcf81f10f3f0b51d331789"
+    ],
+    "data_sha": [
+      "52382bb39e760b8ee35957d97ffa69adb775839a72ce9c9819cf0492b47f3d0a",
+      "52382bb39e760b8ee35957d97ffa69adb775839a72ce9c9819cf0492b47f3d0a"
+    ],
+    "schema_diff": [],
+    "data_diff": [],
+    "invalid_after": [
+      [],
+      []
+    ],
+    "identical": true
+  },
+  "squawk_vs_runtime": "agree (flagged, blocked)",
+  "notes": [],
+  "ok": true
+}

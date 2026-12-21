@@ -1,0 +1,10 @@
+{
+  "pr": 7,
+  "branch": "lockdress/c02-unique-index-sql-86fc8cf",
+  "url": "https://github.com/aoyamari/lockdress/pull/7",
+  "replay": "4755aceda62ad6bc",
+  "sha": "c0ba55f5805ff0eca82b305e87a9963b6a27e6ce",
+  "verified": true,
+  "base": "86fc8cf618dcffd2496736ad9c1e4c27133a0bce",
+  "candidate_sha256": "8b873c1353b848a06daf60a223433541ac7c4b5a44def8e1bce5205a50a659f9"
+}
