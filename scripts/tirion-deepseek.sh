@@ -6,6 +6,10 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; slug="$1"; model="${2:-${DEEPSEEK_MODEL:-deepseek-v4.1-flash-1214}}"
 case "$slug" in *[!a-z0-9_]*|"") echo "bad slug" >&2; exit 2;; esac
+tirion_bin=$(type -P -- "${TIRION_BIN:-tirion}") || {
+  echo 'Tirion not found: set TIRION_BIN or put tirion on PATH' >&2; exit 127
+}
+[[ $tirion_bin == /* ]] || tirion_bin="$PWD/$tirion_bin"
 ENVF="$HOME/.config/night-shift/deepseek.env"
 out="${LOCKDRESS_TIRION_OUT:-$ROOT/corpus/$slug/tirion_rewrite.py}"
 logdir="${LOCKDRESS_TIRION_LOGDIR:-$ROOT/runs/tirion}"
@@ -26,7 +30,7 @@ set -a; . "$ENVF"; set +a
 cd "$ws"
 env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$ROOT/runs/tirion/fakehome" LANG=C.UTF-8 \
   TIRION_HOME="$ROOT/tirion-home" TIRION_INSTALL_NO_SHELL_UPDATE=1 DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY" \
-  timeout 330 /root/night-shift-stage0/bin/tirion --build-provider-profile openai_compatible --build-base-model "$model" \
+  TMPDIR="$ROOT/runs/tirion/fakehome" timeout 330 "$tirion_bin" --build-provider-profile openai_compatible --build-base-model "$model" \
     --access workspace --prompt-permission-mode fail-on-ask --shell-sandbox required --no-subagents --no-memory-auto-save \
     --timeout 300 --max-model-requests 12 --format jsonl -p "$PROMPT" \
     > "$logdir/$slug.jsonl" 2> "$logdir/$slug.err" || true
