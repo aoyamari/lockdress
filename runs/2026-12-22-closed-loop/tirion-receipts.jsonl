@@ -1,0 +1,5 @@
+{"type": "stream_header", "data": {"model": "deepseek-v4.1-flash-1214", "schema_version": 1, "provider": "openai_compatible"}, "ts_unix_ms": 1797869121626}
+{"type": "tool_call_completed", "data": {"tool_name": "read_slice", "status": "Success"}, "ts_unix_ms": 1797869123866}
+{"type": "tool_call_completed", "data": {"tool_name": "write_file", "status": "Success"}, "ts_unix_ms": 1797869138226}
+{"type": "session_usage", "data": {"cost": {"input_tokens": 32936, "output_tokens": 5001, "estimated_usd_micros": 6395}}, "ts_unix_ms": 1797869142016}
+{"type": "run_outcome", "data": {"outcome": {"status": "completed"}}, "ts_unix_ms": 1797869142016}

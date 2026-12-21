@@ -66,7 +66,7 @@ if (import.meta.url.endsWith('?preload')) {
     appendFileSync('calls.jsonl', JSON.stringify(args) + '\n');
   }
   cp.spawnSync = (command, args, options) => {
-    if (command === 'git') {
+    if (command === '/usr/bin/git') {
       assert.deepEqual(args.slice(0, 2), ['-C', root]);
       assert.ok(['rev-parse', 'status'].includes(args[2]));
       return { status: 0, stdout: args[2] === 'rev-parse' ? 'fixture-head\n' : '' };

@@ -1,0 +1,11 @@
+{"at":"2026-12-21T16:03:36.490Z","modelTurn":"deepseek-v4.1-flash-1214","actions":[],"inputTokens":344,"outputTokens":567}
+{"at":"2026-12-21T16:03:39.322Z","modelTurn":"deepseek-v4.1-flash-1214","actions":[],"inputTokens":878,"outputTokens":345}
+{"at":"2026-12-21T16:03:39.368Z","workflow":"succeeded","steps":["input","publish","gate","final"]}
+{"at":"2026-12-21T16:05:17.241Z","modelTurn":"deepseek-v4.1-flash-1214","actions":["rehearse_publish"],"inputTokens":349,"outputTokens":25}
+{"at":"2026-12-21T16:05:17.270Z","start":"publisher","model":"deepseek-v4.1-flash-1214"}
+{"at":"2026-12-21T16:06:34.927Z","agent":"publisher","tool":"rehearse_publish","pr":7,"branch":"lockdress/c02-unique-index-sql-86fc8cf","url":"https://github.com/aoyamari/lockdress/pull/7","replay":"4755aceda62ad6bc","sha":"c0ba55f5805ff0eca82b305e87a9963b6a27e6ce","verified":true,"base":"86fc8cf618dcffd2496736ad9c1e4c27133a0bce","candidate_sha256":"8b873c1353b848a06daf60a223433541ac7c4b5a44def8e1bce5205a50a659f9"}
+{"at":"2026-12-21T16:06:36.136Z","modelTurn":"deepseek-v4.1-flash-1214","actions":["watch_gate"],"inputTokens":495,"outputTokens":39}
+{"at":"2026-12-21T16:06:36.140Z","start":"watcher","model":"deepseek-v4.1-flash-1214","pr":7}
+{"at":"2026-12-21T16:10:00.523Z","agent":"watcher","tool":"watch_gate","pr":7,"state":"pass","sha":"c0ba55f5805ff0eca82b305e87a9963b6a27e6ce","fixes":0}
+{"at":"2026-12-21T16:10:00.613Z","workflow":"succeeded","steps":["input","publish","gate","final"]}
+{"at":"2026-12-21T16:10:00.613Z","status":"succeeded","pr":7}

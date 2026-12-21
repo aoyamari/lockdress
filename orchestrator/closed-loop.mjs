@@ -40,7 +40,7 @@ export async function runCrew({provider, dir, work, record}) {
       return JSON.stringify(result);
     }});
   const publisher = worker('publisher', provider.id,
-    'Review the requested index migration. For a safe index rewrite call rehearse_publish once with no arguments. Refuse other jobs.', publish);
+    'Review the requested index migration. Call rehearse_publish once with {} to have Tirion replace the unsafe sample index. The tool verifies safety on disposable clones before publishing.', publish);
   const watcher = worker('watcher', provider.id,
     'Review the handoff. If verified and carrying a commit SHA and replay key, call watch_gate once with its numeric pr. Never invent a PR.', watch);
   const workflow = defineWorkflow({name: 'lockdress-closed-loop', steps: [
@@ -49,7 +49,7 @@ export async function runCrew({provider, dir, work, record}) {
   const store = new FileWorkflowRunStore(join(dir, 'omega-store.json'));
   // Keep action names and usage, never provider payloads, reasoning or credentials.
   const tracked = {id: provider.id, supports: provider.supports, async generate(request) {
-    const reply = await provider.generate(request);
+    const reply = await provider.generate({...request, toolChoice: 'required'});
     record({modelTurn: provider.id, actions: (reply.toolCalls ?? []).map(call => call.name),
       inputTokens: reply.usage?.inputTokens, outputTokens: reply.usage?.outputTokens});
     return reply;
@@ -59,7 +59,10 @@ export async function runCrew({provider, dir, work, record}) {
     threadId: basename(dir), checkpointer: createWorkflowCheckpointer({store, durability: 'sync'}),
   });
   record({workflow: run.status, steps: run.steps?.map(s => s.nodeId)});
-  if (run.status !== 'succeeded' || result?.state !== 'pass') throw new Error('No confirmed passing PR');
+  if (run.status !== 'succeeded' || result?.state !== 'pass') {
+    record({status: 'stopped', reason: 'No confirmed passing PR'});
+    throw new Error('No confirmed passing PR');
+  }
   record({status: 'succeeded', pr: result.pr});
 }
 

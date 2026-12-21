@@ -1,0 +1,21 @@
+{
+  "state": "pass",
+  "rounds": [
+    {
+      "round": 0,
+      "sha": "c0ba55f5805ff0eca82b305e87a9963b6a27e6ce",
+      "gate": "pass",
+      "check_run_title": "Quality Gate passed"
+    }
+  ],
+  "head_sha": "c0ba55f5805ff0eca82b305e87a9963b6a27e6ce",
+  "check": {
+    "status": "completed",
+    "conclusion": "success",
+    "title": "Quality Gate passed",
+    "app": "sonarqubecloud",
+    "head_sha": "c0ba55f5805ff0eca82b305e87a9963b6a27e6ce",
+    "url": "https://github.com/aoyamari/lockdress/runs/156918162442"
+  },
+  "analysis_sha": "c0ba55f5805ff0eca82b305e87a9963b6a27e6ce"
+}

@@ -14,6 +14,12 @@ tests and documentation. We do not attribute the entire codebase to Tirion.
 
 ## Two-agent closed loop (separate from the overnight run)
 
+[Live run evidence](runs/2026-12-22-closed-loop/README.md) · [PR #7](https://github.com/aoyamari/lockdress/pull/7) · [Sonar check](https://github.com/aoyamari/lockdress/runs/156918162442)
+
+The c02 rewrite matched schema and data on 1M rows. Worst aggregate observed wait across three
+profiles fell from **605.6 ms to 0 ms**. The gate passed on the first analysis (zero repairs).
+An earlier no-tool attempt was rejected; both attempts are in the event log. PR #5 is the separate repair drill.
+
 `orchestrator/closed-loop.mjs` runs two model-backed Omega `agentStep`s. **Publisher** requests a fresh
 Tirion rewrite of c02, compares two PostgreSQL clones and tests three traffic profiles before opening a PR.
 **Watcher** receives the PR number, SHA and replay key, then checks the same SHA in GitHub and SonarCloud.
@@ -24,7 +30,8 @@ This is a live publisher for this repository, not the offline judge command. It 
 `origin/main`, the seeded 1M template, GitHub write access, a configured SonarCloud project and the existing
 Tirion OpenAI-compatible profile. Set `TIRION_BIN` to an executable or put `tirion` on PATH. With the model
 credential loaded into the environment, use `node orchestrator/closed-loop.mjs YYYY-MM-DD-closed-loop`
-with a fresh date label. The adapters use private local configuration; never commit it or the model transcripts.
+with a fresh date label. This writes to the configured GitHub project; it is not a dry run.
+Keep private profiles and model transcripts out of Git.
 
 ## Real overnight result: `runs/2026-12-20`
 
